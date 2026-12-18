@@ -1,0 +1,29 @@
+import { ai } from "../lib/server";
+declare const bundle: string, css: string, icon: string;
+const html =
+  '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hustly Campus · Từ giảng đường, vươn ra thế giới</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/app.css"></head><body><div id="app"></div><script src="/app.js" defer></script></body></html>';
+function serve(body: string, type: string) {
+  return new Response(body, {
+    headers: {
+      "Content-Type": type + "; charset=utf-8",
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "same-origin",
+    },
+  });
+}
+const worker = {
+  async fetch(req: Request, env: Parameters<typeof ai>[1]) {
+    const path = new URL(req.url).pathname;
+    if (
+      req.method === "POST" &&
+      ["/api/ai/event-plan", "/api/ai/recommendations"].includes(path)
+    )
+      return ai(req, env);
+    if (path === "/app.js") return serve(bundle, "text/javascript");
+    if (path === "/app.css") return serve(css, "text/css");
+    if (path === "/icon.svg" || path === "/favicon.ico")
+      return serve(icon, "image/svg+xml");
+    return serve(html, "text/html");
+  },
+};
+export default worker;

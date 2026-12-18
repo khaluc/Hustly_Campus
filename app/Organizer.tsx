@@ -1,0 +1,589 @@
+import { useState } from "react";
+import { Plus, Check, ScanLine, ClipboardPenLine } from "lucide-react";
+import {
+  type Brief,
+  type Plan,
+  type Activity,
+  type Decision,
+  type Source,
+  briefSchema,
+  planSchema,
+  labels,
+  publish,
+  initialBrief,
+  clubs,
+  fallback,
+  log,
+  slug,
+  sources,
+  funnel,
+  teams,
+  mentors,
+  student,
+  campuses,
+} from "@/lib/model";
+import { navigate, useApp, Head, Empty, Share, toggle } from "./ui";
+import { Info } from "./Student";
+import { Proposal } from "./Explore";
+export function Studio() {
+  const { s, update } = useApp();
+  const [initial] = useState(initialBrief);
+  const draft = s.studio || { brief: initial },
+    b = draft.brief,
+    p = draft.plan;
+  const [preview, set] = useState(false),
+    [busy, wait] = useState(false),
+    [error, fail] = useState("");
+  function change(key: keyof Brief, v: string | number) {
+    update((d) => {
+      d.studio = { brief: { ...b, [key]: v } };
+    });
+  }
+  function text(key: keyof Brief, label: string, type = "text", max = 180) {
+    return (
+      <label>
+        {label}
+        <input
+          required={key !== "budget"}
+          type={type}
+          maxLength={max}
+          value={b[key]}
+          onChange={(e) =>
+            change(
+              key,
+              type === "number" ? Number(e.target.value) : e.target.value,
+            )
+          }
+        />
+      </label>
+    );
+  }
+  async function generate() {
+    fail("");
+    if (
+      !briefSchema.safeParse(b).success ||
+      Date.parse(b.start + ":00+07:00") <= Date.now()
+    ) {
+      fail(
+        "Kiểm tra các trường, thời gian trong tương lai, thời lượng 30–480 phút và sức chứa 1–2.000 người.",
+      );
+      return;
+    }
+    wait(true);
+    let plan = fallback(b),
+      mode = "Chế độ mô phỏng";
+    try {
+      const res = await fetch("/api/ai/event-plan", {
+        method: "POST",
+        body: JSON.stringify(b),
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(48000),
+      });
+      if (!res.ok) throw Error();
+      const result = await res.json();
+      plan = planSchema.parse(result.plan);
+      mode = result.mode;
+    } catch {
+      fail("Không kết nối được máy chủ. Đang dùng bản nháp mô phỏng.");
+    }
+    update((d) => {
+      d.studio = { brief: b, plan, mode };
+    });
+    wait(false);
+  }
+  function commit() {
+    if (!p || !draft.approved || !planSchema.safeParse(p).success) return;
+    if (Date.parse(b.start + ":00+07:00") <= Date.now()) {
+      fail("Thời gian đã qua. Vui lòng sửa brief.");
+      return;
+    }
+    const id =
+      (slug(p.title).slice(0, 64) || "workshop") +
+      "-" +
+      crypto.randomUUID().slice(0, 8);
+    update((d) => {
+      d.events.unshift(publish(b, p, id));
+      d.focus = id;
+      delete d.studio;
+    });
+    navigate("/organizer?published=" + id);
+  }
+  return (
+    <div className="narrow">
+      <Head
+        title="AI Event Studio"
+        sub="Workshop nội bộ · Nội dung tự lưu trên trình duyệt."
+      />
+      {!p ? (
+        <form
+          className="panel stack"
+          onSubmit={(e) => {
+            e.preventDefault();
+            generate();
+          }}
+        >
+          <h2>Yêu cầu workshop</h2>
+          <fieldset disabled={busy} className="formgrid">
+            {text("topic", "Chủ đề")}
+            {text("goal", "Mục tiêu")}
+            <label>
+              Trường / CLB
+              <select
+                value={b.organizerId}
+                onChange={(e) => change("organizerId", e.target.value)}
+              >
+                {clubs.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name} · {c.campus.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {text("audience", "Đối tượng")}
+            <label>
+              Trình độ
+              <select
+                value={b.level}
+                onChange={(e) => change("level", e.target.value)}
+              >
+                {["Nhập môn", "Trung cấp", "Nâng cao"].map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Hình thức
+              <select
+                value={b.format}
+                onChange={(e) => {
+                  const format = e.target.value as Brief["format"];
+                  update((d) => {
+                    d.studio = {
+                      brief: {
+                        ...b,
+                        format,
+                        location:
+                          format === "Trực tuyến"
+                            ? "Phòng họp demo"
+                            : "Phòng A101",
+                      },
+                    };
+                  });
+                }}
+              >
+                <option>Trực tiếp</option>
+                <option>Trực tuyến</option>
+              </select>
+            </label>
+            {text("location", "Địa điểm / Phòng họp")}
+            {text("start", "Bắt đầu (GMT+7)", "datetime-local")}
+            {text("duration", "Thời lượng (phút)", "number")}
+            {text("capacity", "Sức chứa", "number")}
+            {text("budget", "Ngân sách (tùy chọn)", "text", 60)}
+          </fieldset>
+          <small>
+            Chỉ nhập thông tin giả lập. Nếu có khóa trên máy chủ, brief được gửi
+            tới dịch vụ AI để tạo bản nháp.
+          </small>
+          <button className="btn primary" disabled={busy}>
+            <ClipboardPenLine />
+            {busy ? "Đang tạo bản nháp…" : "Tạo bản nháp bằng AI"}
+          </button>
+        </form>
+      ) : (
+        <div className="stack">
+          <div className="between">
+            <strong className="mint">
+              {draft.mode} · {draft.approved ? "Đã duyệt" : "Bản nháp"}
+            </strong>
+            <button
+              className="btn"
+              onClick={() => {
+                set(false);
+                update((d) => {
+                  d.studio = { brief: b };
+                });
+              }}
+            >
+              Sửa brief và tạo lại
+            </button>
+          </div>
+          {preview ? (
+            <div className="panel">
+              <Info event={publish(b, p, "preview")} />
+            </div>
+          ) : (
+            <div className="panel stack">
+              {(Object.keys(labels) as (keyof Plan)[]).map((k) => (
+                <label key={k}>
+                  {labels[k]}
+                  <textarea
+                    rows={k === "title" ? 1 : k === "agenda" ? 5 : 3}
+                    value={p[k]}
+                    maxLength={k === "title" ? 180 : 1600}
+                    onChange={(e) =>
+                      update((d) => {
+                        d.studio = {
+                          ...draft,
+                          plan: { ...p, [k]: e.target.value },
+                          approved: false,
+                        };
+                      })
+                    }
+                  />
+                </label>
+              ))}
+            </div>
+          )}
+          <div className="row">
+            <button
+              className="btn"
+              onClick={() => {
+                set(!preview);
+                window.scrollTo(0, 0);
+              }}
+            >
+              {preview ? "Tiếp tục sửa" : "Xem trước"}
+            </button>
+            {!draft.approved ? (
+              <button
+                className="btn primary"
+                onClick={() => {
+                  if (!planSchema.safeParse(p).success) {
+                    fail("Điền đầy đủ nội dung trước khi duyệt.");
+                    return;
+                  }
+                  fail("");
+                  update((d) => {
+                    d.studio!.approved = true;
+                  });
+                }}
+              >
+                <Check />
+                Duyệt bản nháp
+              </button>
+            ) : (
+              <button className="btn primary" onClick={commit}>
+                Công bố workshop
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
+function EventPicker({
+  event,
+  select,
+}: {
+  event: Activity;
+  select: (id: string) => void;
+}) {
+  const { s } = useApp();
+  return (
+    <label>
+      Hoạt động đang quản lý
+      <select value={event.id} onChange={(e) => select(e.target.value)}>
+        {s.events
+          .filter((e) => e.origin === "internal")
+          .map((e) => (
+            <option key={e.id} value={e.id}>
+              {e.title} · {e.start.slice(0, 10)}
+              {e.status === "hidden" ? " · Tạm ẩn" : ""}
+            </option>
+          ))}
+      </select>
+    </label>
+  );
+}
+function Stats({ id, refCode }: { id: string; refCode?: Source }) {
+  const { s } = useApp(),
+    stats = funnel(s.logs, id, refCode);
+  return (
+    <div className="panel stack">
+      <h2>Hành trình tham gia</h2>
+      <small>
+        Tính từ nhật ký demo · Đăng ký tính theo người từng đăng ký, kể cả khi
+        đã hủy. Kích hoạt khi check-in.
+      </small>
+      <div className="metrics">
+        {Object.entries(stats).map(([name, value]) => (
+          <div key={name}>
+            <strong>{value}</strong>
+            <small>{name}</small>
+          </div>
+        ))}
+      </div>
+      {!refCode && (
+        <>
+          <h3>Nguồn giới thiệu</h3>
+          <div className="tablewrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nguồn</th>
+                  <th>Xem</th>
+                  <th>Đăng ký</th>
+                  <th>Tham dự</th>
+                  <th>Mời</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(Object.keys(sources) as Source[]).map((k) => {
+                  const a = funnel(s.logs, id, k);
+                  return (
+                    <tr key={k}>
+                      <td>{sources[k]}</td>
+                      <td data-label="Xem">{a["Lượt xem riêng biệt"]}</td>
+                      <td data-label="Đăng ký">{a["Đăng ký"]}</td>
+                      <td data-label="Tham dự">{a["Tham dự"]}</td>
+                      <td data-label="Mời">{a["Lượt mời"]}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+function Requests({ team = false }: { team?: boolean }) {
+  const { s, update } = useApp();
+  const items = (team ? teams : mentors).filter((t) => s.requests[t.id]);
+  function decide(id: string, v: Decision) {
+    update((d) => {
+      d.requests[id] = v;
+    });
+  }
+  return (
+    <div className="panel stack">
+      <h2>{team ? "Yêu cầu vào đội" : "Yêu cầu cố vấn"}</h2>
+      {!items.length && <p>Chưa có yêu cầu.</p>}
+      {items.map((m) => (
+        <div className="stack" key={m.id}>
+          <p>
+            {m.name} · SV01 · {s.requests[m.id]}
+          </p>
+          {s.requests[m.id] === "Đang chờ" ? (
+            <div className="row">
+              <button
+                className="btn primary"
+                onClick={() => decide(m.id, "Đã chấp nhận")}
+              >
+                Chấp nhận
+              </button>
+              <button
+                className="btn"
+                onClick={() => decide(m.id, "Đã từ chối")}
+              >
+                Từ chối
+              </button>
+            </div>
+          ) : (
+            !team &&
+            s.requests[m.id] === "Đã chấp nhận" && (
+              <label>
+                Phản hồi sau buổi cố vấn (tự lưu)
+                <textarea
+                  maxLength={400}
+                  value={s.feedback[m.id] || ""}
+                  onChange={(e) =>
+                    update((d) => {
+                      d.feedback[m.id] = e.target.value;
+                    })
+                  }
+                />
+              </label>
+            )
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+export function Organizer() {
+  const { s, update } = useApp();
+  const e = s.events.find((a) => a.id === s.focus) || s.events[0];
+  const regs = s.registrations.filter((r) => r.eventId === e.id);
+  return (
+    <div className="stack spaced">
+      <Head
+        title="Không gian BTC"
+        sub="Quản lý workshop và nguồn đăng ký · Giả lập"
+      >
+        <a className="btn primary" href="/organizer/new">
+          <Plus />
+          {s.studio ? "Tiếp tục bản nháp" : "Tạo workshop"}
+        </a>
+      </Head>
+      {new URLSearchParams(location.search).get("published") === e.id && (
+        <p role="status" className="mint">
+          Đã công bố workshop. Bạn có thể chia sẻ đường dẫn bên dưới.
+        </p>
+      )}
+      <EventPicker
+        event={e}
+        select={(id) =>
+          update((d) => {
+            d.focus = id;
+          })
+        }
+      />
+      <div className="columns">
+        <div className="panel stack">
+          <h2>Danh sách đăng ký ({regs.length})</h2>
+          {!regs.length && <Empty>Chưa có sinh viên đăng ký.</Empty>}
+          {regs.map((r) => (
+            <div className="between" key={r.userId}>
+              <span>
+                {r.userId === student ? "SV01" : "SV mẫu"} · {sources[r.ref]}
+              </span>
+              {r.attended ? (
+                <strong className="mint">Đã check-in</strong>
+              ) : (
+                <button
+                  className="btn primary"
+                  onClick={() =>
+                    update((d) => {
+                      const v = d.registrations.find(
+                        (x) => x.userId === r.userId && x.eventId === e.id,
+                      )!;
+                      if (v.attended) return;
+                      v.attended = Date.now();
+                      log(d, e.id, "attend", r.ref);
+                      const row = d.logs.at(-1)!;
+                      row.userId = r.userId;
+                    })
+                  }
+                >
+                  <ScanLine />
+                  Check-in demo
+                </button>
+              )}
+            </div>
+          ))}
+          <a href={e.sourceUrl} className="link">
+            Xem chi tiết hoạt động
+          </a>
+        </div>
+        <Share event={e} />
+      </div>
+      <Stats id={e.id} />
+      <Requests team />
+      <div className="panel stack">
+        <h2>Đề xuất cộng đồng</h2>
+        {s.proposals.length ? (
+          s.proposals.map((v, i) => <p key={i}>{v}</p>)
+        ) : (
+          <p>Chưa có đề xuất.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+export function Ambassador() {
+  const { s, update } = useApp();
+  const [id, set] = useState(s.focus || s.events[0].id),
+    e = s.events.find((v) => v.id === id)!;
+  return (
+    <div className="stack spaced">
+      <Head
+        title="Đại sứ An"
+        sub="Theo dõi chuyển đổi tổng hợp của mã amb01 · Giả lập"
+      />
+      <EventPicker event={e} select={set} />
+      <div className="columns">
+        <Share event={e} amb />
+        <div className="panel stack">
+          <h3>Nhiệm vụ cộng đồng</h3>
+          {[
+            "Chuẩn bị nội dung giới thiệu",
+            "Chia sẻ trong nhóm được phép",
+            "Tổng hợp phản hồi sau workshop",
+          ].map((t) => (
+            <label className="choice" key={t}>
+              <input
+                type="checkbox"
+                checked={s.tasks.includes(id + t)}
+                onChange={() => update((d) => toggle(d.tasks, id + t))}
+              />
+              {t}
+            </label>
+          ))}
+          <p>{e.promo}</p>
+        </div>
+      </div>
+      <Stats id={id} refCode="amb01" />
+      <Proposal />
+    </div>
+  );
+}
+export function Management() {
+  const { s, update } = useApp();
+  if (s.role === "mentor")
+    return (
+      <div className="stack">
+        <Head title="Không gian mentor" sub="Hồ sơ và lịch cố vấn giả lập" />
+        <Requests />
+        {mentors.map((m) => (
+          <div className="panel" key={m.id}>
+            {m.name} · {m.skill} · {m.day} · {m.time}
+          </div>
+        ))}
+      </div>
+    );
+  const admin = s.role === "admin";
+  return (
+    <div className="stack">
+      <Head title={admin ? "Quản trị demo" : "Quản lý campus"} />
+      <p>
+        {
+          new Set(
+            s.logs.filter((l) => l.eventName === "attend").map((l) => l.userId),
+          ).size
+        }{" "}
+        sinh viên có minh chứng trong toàn bộ phiên demo.
+      </p>
+      {[...campuses, ...clubs].map((v) => (
+        <div className="between panel" key={v.id}>
+          {v.name}
+          {v.verified ? (
+            "Đã xác minh"
+          ) : (
+            <button
+              className="btn"
+              onClick={() => update((d) => toggle(d.confirmed, v.id))}
+            >
+              {s.confirmed.includes(v.id) ? "Thu hồi xác minh" : "Xác minh"}
+            </button>
+          )}
+        </div>
+      ))}
+      {admin &&
+        s.events.map((e) => (
+          <div className="between panel" key={e.id}>
+            {e.title}
+            <button
+              className="btn"
+              onClick={() =>
+                update((d) => {
+                  d.events.find((v) => v.id === e.id)!.status =
+                    e.status === "hidden" ? "published" : "hidden";
+                })
+              }
+            >
+              {e.status === "hidden" ? "Hiện lại" : "Tạm ẩn"}
+            </button>
+          </div>
+        ))}
+    </div>
+  );
+}

@@ -1,0 +1,14 @@
+node_modules/
+.next/
+dist/
+out/
+.env*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+playwright-report/
+test-results/
+qa/
+*.log
+README (1).md
+hustlyspace-reference.png

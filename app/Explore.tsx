@@ -1,0 +1,680 @@
+import { useState } from "react";
+import {
+  MapPin,
+  Search,
+  ChevronLeft,
+  ChevronRight,
+  GraduationCap,
+  Handshake,
+  Landmark,
+  BadgeCheck,
+  UsersRound,
+  CalendarDays,
+  Plus,
+  Minus,
+} from "lucide-react";
+import {
+  campuses,
+  clubs,
+  mentors,
+  teams,
+  goals,
+  has,
+  clubOf,
+  availability,
+  log,
+  type Activity,
+} from "@/lib/model";
+import {
+  navigate,
+  useApp,
+  Cards,
+  Select,
+  Empty,
+  Head,
+  toggle,
+  Modal,
+} from "./ui";
+import { Hat } from "./Art";
+const cities = ["Tất cả khu vực", ...campuses.map((c) => c.city)];
+const question = [
+  [
+    "Mình chưa từng thi hackathon, có thể tham gia không?",
+    "Có. Chọn workshop nhập môn để làm quen, thử một bài tập nhỏ rồi tìm đồng đội theo kỹ năng bạn muốn học.",
+  ],
+  [
+    "Tham gia Campus có mất phí không?",
+    "Tìm trường, tham gia campus và đăng ký workshop miễn phí đều không mất phí. Hoạt động có phí được ghi riêng.",
+  ],
+  [
+    "Mình có thể đăng ký khi chưa có đội không?",
+    "Bạn có thể đăng ký cá nhân cho workshop. Trong mục Dự án, hãy tìm nhóm đang cần kỹ năng của bạn.",
+  ],
+  [
+    "Làm sao để CLB tổ chức workshop?",
+    "Chọn Tổ chức cùng Hustly, mở Studio, nhập yêu cầu rồi xem và duyệt bản nháp trước khi công bố.",
+  ],
+];
+function SearchBar() {
+  const [city, set] = useState(cities[0]);
+  return (
+    <form className="searchbar" action="/campus">
+      <label className="row">
+        <Search />
+        <input
+          name="q"
+          aria-label="Tìm campus"
+          placeholder="Tìm trường, ngành học hoặc sở thích..."
+        />
+      </label>
+      <div className="city">
+        <MapPin size={20} />
+        <Select title="Khu vực" values={cities} value={city} set={set} />
+        <input name="city" type="hidden" value={city} />
+      </div>
+      <button className="btn primary">Tìm kiếm</button>
+    </form>
+  );
+}
+function SectionTitle({
+  title,
+  href,
+  children,
+}: {
+  title: string;
+  href?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="between sec-title">
+      <h2>{title}</h2>
+      <div className="row">
+        {href && (
+          <a className="link" href={href}>
+            Xem tất cả
+          </a>
+        )}
+        {children}
+      </div>
+    </div>
+  );
+}
+export function Landing() {
+  const { s, update } = useApp();
+  const [pos, set] = useState(0);
+  const events = s.events
+    .filter((e) => availability(e, s) === "Đang mở")
+    .sort((a, b) => a.startAt.localeCompare(b.startAt));
+  const size = events.length;
+  return (
+    <div className="wrap landing">
+      <section className="hero">
+        <div className="hero-text">
+          <div className="eyebrow">
+            <GraduationCap size={21} />
+            Mạng lưới sinh viên Việt Nam
+          </div>
+          <h1>
+            Từ giảng đường,
+            <br />
+            <span>vươn ra thế giới.</span>
+          </h1>
+          <p>
+            Khám phá workshop, kết nối mentor và tìm đồng đội để biến ý tưởng
+            thành dự án ngay tại trường bạn.
+          </p>
+          <div className="row actions">
+            <a className="btn primary" href="/campus">
+              <MapPin />
+              Tìm campus của bạn
+            </a>
+            <button
+              className="btn"
+              onClick={() => {
+                update((d) => {
+                  d.role = "org";
+                });
+                navigate("/organizer");
+              }}
+            >
+              <Handshake />
+              Tổ chức cùng Hustly
+            </button>
+          </div>
+        </div>
+        <Hat />
+      </section>
+      <SearchBar />
+      <section className="upcoming">
+        <SectionTitle title="Sắp diễn ra" href="/events">
+          {size > 1 && (
+            <div className="row carousel">
+              <button
+                aria-label="Hoạt động trước"
+                className="icon"
+                onClick={() => set((pos + size - 1) % size)}
+              >
+                <ChevronLeft />
+              </button>
+              <button
+                aria-label="Hoạt động sau"
+                className="icon"
+                onClick={() => set((pos + 1) % size)}
+              >
+                <ChevronRight />
+              </button>
+            </div>
+          )}
+        </SectionTitle>
+        <Cards
+          items={[...events.slice(pos), ...events.slice(0, pos)].slice(0, 3)}
+        />
+      </section>
+      <section>
+        <SectionTitle title="Campus nổi bật" href="/campus" />
+        <Schools items={campuses.slice(0, 3)} />
+      </section>
+      <section className="journey">
+        <SectionTitle title="Từ workshop đến dự án" />
+        <div className="cards">
+          {[
+            [
+              "Workshop",
+              "Học qua thực hành",
+              "Chọn một chủ đề, thử sức với bài tập ngay tại lớp.",
+              "/events",
+            ],
+            [
+              "Mentor",
+              "Gặp người hướng dẫn",
+              "Mang câu hỏi đến buổi cố vấn và cải thiện bản mẫu.",
+              "/mentors",
+            ],
+            [
+              "Dự án",
+              "Xây dựng cùng đội",
+              "Tìm người có kỹ năng bổ trợ và cùng phát triển sản phẩm.",
+              "/teams",
+            ],
+          ].map(([k, v, desc, link]) => (
+            <a key={k} href={link}>
+              <small>{k}</small>
+              <h3>{v}</h3>
+              <p>{desc}</p>
+            </a>
+          ))}
+        </div>
+      </section>
+      <section>
+        <SectionTitle title="Gặp gỡ mentor" href="/mentors" />
+        <People items={mentors.slice(0, 3)} />
+      </section>
+      <section className="story">
+        <div>
+          <div className="eyebrow">Câu chuyện minh họa</div>
+          <h2>Từ một bài tập nhỏ đến trợ lý học tập Mây</h2>
+          <p>
+            Sau workshop AI, An mang bản mẫu đến buổi cố vấn. Một bạn thiết kế
+            và một bạn lập trình cùng tham gia để thử nghiệm với nhóm học của
+            mình.
+          </p>
+          <a className="link" href="/teams">
+            Khám phá các đội
+          </a>
+        </div>
+        <div>
+          <div className="eyebrow">Dành cho CLB và đối tác</div>
+          <h2>Mở workshop tại trường bạn</h2>
+          <p>
+            Lên lịch trình, chia sẻ mã QR và theo dõi hành trình tham gia của
+            sinh viên.
+          </p>
+          <a className="btn" href="/partners">
+            Tìm hiểu hợp tác
+          </a>
+        </div>
+      </section>
+      <section className="faq">
+        <h2>Câu hỏi thường gặp</h2>
+        <div>
+          {question.map(([q, a]) => (
+            <details key={q}>
+              <summary>
+                {q}
+                <Plus />
+                <Minus />
+              </summary>
+              <p>{a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}
+function Verified({ yes }: { yes: boolean }) {
+  return (
+    <small className="row">
+      {yes && <BadgeCheck size={16} />}
+      {yes ? "Đã xác minh" : "Chưa xác minh"} · Giả lập
+    </small>
+  );
+}
+function Schools({ items }: { items: typeof campuses }) {
+  const { s } = useApp();
+  return !items.length ? (
+    <Empty />
+  ) : (
+    <div className="cards">
+      {items.map((c) => (
+        <a key={c.id} className="panel stack" href={"/campus/" + c.id}>
+          <div className="between">
+            <Landmark className="mint" />
+            <span>{c.city}</span>
+          </div>
+          <h3>{c.name}</h3>
+          <p>{c.fields}</p>
+          <Verified yes={c.verified || s.confirmed.includes(c.id)} />
+        </a>
+      ))}
+    </div>
+  );
+}
+export function Campus() {
+  const params = new URLSearchParams(location.search);
+  const [q, setQ] = useState(params.get("q") || ""),
+    [city, setCity] = useState(params.get("city") || cities[0]),
+    [field, setField] = useState("Tất cả ngành");
+  return (
+    <>
+      <Head
+        title="Khám phá campus"
+        sub="Tìm cộng đồng theo trường, khu vực và sở thích."
+      />
+      <div className="filters">
+        <input
+          aria-label="Từ khóa"
+          placeholder="Tên trường hoặc sở thích"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        <Select title="Thành phố" value={city} set={setCity} values={cities} />
+        <Select
+          title="Ngành"
+          value={field}
+          set={setField}
+          values={[
+            "Tất cả ngành",
+            ...new Set(campuses.flatMap((c) => c.fields.split(" · "))),
+          ]}
+        />
+      </div>
+      <Schools
+        items={campuses.filter(
+          (c) =>
+            (city === cities[0] || city === c.city) &&
+            (field === "Tất cả ngành" || c.fields.includes(field)) &&
+            has(
+              [
+                c.name,
+                c.city,
+                c.fields,
+                ...clubs.filter((v) => v.campus.id === c.id).map((v) => v.name),
+              ].join(" "),
+              q,
+            ),
+        )}
+      />
+    </>
+  );
+}
+export function Hub({ id }: { id: string }) {
+  const { s, update, goStudent } = useApp(),
+    c = campuses.find((c) => c.id === id);
+  const [tab, set] = useState("Tổng quan"),
+    [club, choose] = useState("");
+  if (!c)
+    return (
+      <Empty>
+        Không tìm thấy campus. <a href="/campus">Xem danh sách</a>
+      </Empty>
+    );
+  const all = tab === "Tổng quan",
+    items = s.events.filter(
+      (e) =>
+        e.status === "published" &&
+        clubOf(e).campus.id === id &&
+        e.origin === "internal",
+    );
+  return (
+    <>
+      <Head title={c.name} sub={c.city + " · " + c.fields}>
+        <button
+          className="btn primary"
+          onClick={() =>
+            s.role !== "student" || !s.profile
+              ? goStudent()
+              : update((d) => toggle(d.joined, id))
+          }
+        >
+          {s.joined.includes(id) ? "Rời campus" : "Tham gia campus"}
+        </button>
+      </Head>
+      <Verified yes={c.verified || s.confirmed.includes(id)} />
+      <div className="filters tabs">
+        {["Tổng quan", "CLB", "Workshop", "Mentor", "Dự án"].map((t) => (
+          <button
+            className={"btn " + (tab === t ? "selected" : "")}
+            key={t}
+            onClick={() => {
+              set(t);
+              choose("");
+            }}
+          >
+            {t}
+          </button>
+        ))}
+      </div>
+      <div className="stack spaced">
+        {(all || tab === "CLB") && (
+          <>
+            <h2>Câu lạc bộ</h2>
+            <div className="cards">
+              {clubs
+                .filter((v) => v.campus.id === id)
+                .map((v) => (
+                  <button
+                    key={v.id}
+                    className="panel stack text-left"
+                    onClick={() => choose(v.id)}
+                  >
+                    <h3>{v.name}</h3>
+                    <Verified yes={v.verified || s.confirmed.includes(v.id)} />
+                    Xem giới thiệu
+                  </button>
+                ))}
+            </div>
+          </>
+        )}
+        {(all || tab === "Workshop") && (
+          <>
+            <h2>Hoạt động tại trường</h2>
+            <Cards items={items} />
+          </>
+        )}
+        {(all || tab === "Mentor") && (
+          <>
+            <h2>Mentor</h2>
+            <People items={mentors.filter((m) => m.campus.id === id)} />
+          </>
+        )}
+        {(all || tab === "Dự án") && (
+          <>
+            <h2>Dự án</h2>
+            <TeamList items={teams.filter((t) => t.campus.id === id)} />
+          </>
+        )}
+      </div>
+      {club && (
+        <Modal
+          title={clubs.find((v) => v.id === club)!.name}
+          close={() => choose("")}
+        >
+          <p>
+            Cộng đồng sinh viên tại {c.name} cùng học, tổ chức thực hành và tìm
+            bạn làm dự án.
+          </p>
+          {items
+            .filter((e) => e.organizerId === club)
+            .map((e) => (
+              <a className="link" key={e.id} href={"/events/" + e.id}>
+                {e.title}
+              </a>
+            ))}
+        </Modal>
+      )}
+    </>
+  );
+}
+export function Events() {
+  const { s } = useApp();
+  const [q, search] = useState(""),
+    [kind, k] = useState("Tất cả loại"),
+    [format, f] = useState("Hình thức"),
+    [time, t] = useState("Thời gian"),
+    [status, st] = useState("Trạng thái"),
+    [free, set] = useState(false);
+  const [now] = useState(Date.now);
+  function visible(e: Activity) {
+    const days = (Date.parse(e.startAt) - now) / 86400000;
+    return (
+      e.status === "published" &&
+      has(e.title + " " + e.goal + " " + clubOf(e).campus.name, q) &&
+      (kind === "Tất cả loại" || e.kind === kind) &&
+      (format === "Hình thức" || e.format === format) &&
+      (time === "Thời gian" ||
+        (e.origin === "internal" && days >= 0 && days <= parseInt(time))) &&
+      (status === "Trạng thái" || status === availability(e, s)) &&
+      (!free || (!e.price && e.origin === "internal"))
+    );
+  }
+  return (
+    <>
+      <Head
+        title="Workshop & cơ hội"
+        sub="Hoạt động giả lập và nguồn ngoài. Giờ Việt Nam (GMT+7)."
+      />
+      <div className="filters">
+        <input
+          aria-label="Tìm hoạt động"
+          value={q}
+          onChange={(e) => search(e.target.value)}
+          placeholder="Tìm theo chủ đề, trường…"
+        />
+        <Select
+          title="Loại"
+          value={kind}
+          set={k}
+          values={["Tất cả loại", "Workshop", "Hackathon", "Cuộc thi", "Dự án"]}
+        />
+        <Select
+          title="Hình thức"
+          value={format}
+          set={f}
+          values={["Hình thức", "Trực tuyến", "Trực tiếp"]}
+        />
+        <Select
+          title="Thời gian"
+          value={time}
+          set={t}
+          values={["Thời gian", "7 ngày tới", "30 ngày tới"]}
+        />
+        <Select
+          title="Trạng thái"
+          value={status}
+          set={st}
+          values={[
+            "Trạng thái",
+            "Đang mở",
+            "Đã đóng",
+            "Hết chỗ",
+            "Trang ngoài",
+          ]}
+        />
+        <button
+          aria-pressed={free}
+          className={"btn " + (free ? "selected" : "")}
+          onClick={() => set(!free)}
+        >
+          Miễn phí
+        </button>
+      </div>
+      <Cards items={s.events.filter(visible)} />
+    </>
+  );
+}
+function Request({ id }: { id: string }) {
+  const { s, update, goStudent } = useApp(),
+    team = id.startsWith("team");
+  return s.requests[id] ? (
+    <p className="mint">Yêu cầu · {s.requests[id]}</p>
+  ) : (
+    <button
+      className="btn"
+      onClick={() =>
+        s.role !== "student" || !s.profile
+          ? goStudent()
+          : update((d) => {
+              d.requests[id] = "Đang chờ";
+              log(
+                d,
+                d.registrations.filter((r) => r.attended).at(-1)?.eventId || id,
+                team ? "team" : "mentor",
+              );
+            })
+      }
+    >
+      {team ? "Yêu cầu vào đội" : "Gửi yêu cầu cố vấn"}
+    </button>
+  );
+}
+function People({ items }: { items: typeof mentors }) {
+  return items.length ? (
+    <div className="cards">
+      {items.map((m) => (
+        <article key={m.id} className="panel stack" id={m.id}>
+          <div className="row">
+            <div className="avatar">{m.name.split(" ").map((v) => v[0])}</div>
+            <div>
+              <h3>{m.name}</h3>
+              <Verified yes={m.verified} />
+            </div>
+          </div>
+          <p>
+            {m.topic} · {m.skill}
+          </p>
+          <small className="row">
+            <CalendarDays size={17} />
+            {m.day} · {m.time}
+          </small>
+          <Request id={m.id} />
+        </article>
+      ))}
+    </div>
+  ) : (
+    <Empty />
+  );
+}
+function TeamList({ items }: { items: typeof teams }) {
+  return items.length ? (
+    <div className="cards">
+      {items.map((t) => (
+        <article key={t.id} id={t.id} className="panel stack">
+          <UsersRound className="mint" />
+          <h3>{t.name}</h3>
+          <p>Cần thêm {t.need}</p>
+          <small>{t.campus.name} · Giả lập</small>
+          <Request id={t.id} />
+        </article>
+      ))}
+    </div>
+  ) : (
+    <Empty>
+      Chưa có đội phù hợp.{" "}
+      <a className="link" href="/teams">
+        Tìm đội liên trường
+      </a>
+    </Empty>
+  );
+}
+export function Directory({ team }: { team: boolean }) {
+  const [topic, set] = useState("Tất cả chuyên môn");
+  return (
+    <>
+      <Head
+        title={team ? "Dự án & tìm đội" : "Kết nối mentor"}
+        sub={
+          team
+            ? "Tìm nhóm đang cần kỹ năng của bạn. BTC đóng vai trưởng đội trong demo."
+            : "Chọn người hướng dẫn có chuyên môn và lịch phù hợp."
+        }
+      />
+      <div className="filters">
+        <Select
+          title="Chuyên môn"
+          value={topic}
+          values={["Tất cả chuyên môn", ...goals]}
+          set={set}
+        />
+      </div>
+      {team ? (
+        <TeamList
+          items={teams.filter(
+            (t) => topic.startsWith("Tất") || has(t.topic + t.need, topic),
+          )}
+        />
+      ) : (
+        <People
+          items={mentors.filter(
+            (m) => topic.startsWith("Tất") || m.topic === topic,
+          )}
+        />
+      )}
+    </>
+  );
+}
+export function Proposal() {
+  const { s, update } = useApp(),
+    [sent, set] = useState(false);
+  return (
+    <form
+      className="panel stack"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const value = String(new FormData(e.currentTarget).get("need")).trim();
+        if (!value) return;
+        update((d) => d.proposals.push(rolesLabel(s.role) + " · " + value));
+        set(true);
+        e.currentTarget.reset();
+      }}
+    >
+      <h3>Đề xuất hoạt động</h3>
+      <label>
+        Nhu cầu hợp tác hoặc chủ đề workshop
+        <textarea
+          name="need"
+          required
+          maxLength={500}
+          onChange={() => set(false)}
+          placeholder="Chỉ dùng dữ liệu giả lập, không nhập thông tin liên hệ."
+        />
+      </label>
+      <button className="btn primary">Gửi đề xuất demo</button>
+      {sent && <p role="status">Đã lưu trong hộp đề xuất của BTC.</p>}
+    </form>
+  );
+}
+const rolesLabel = (r: string) => (r === "amb" ? "Đại sứ" : "Đối tác");
+export function Partners() {
+  return (
+    <>
+      <Head title="Đồng hành cùng Campus" />
+      <div className="cards mb-8">
+        {[
+          ["Club Pro", "Quản lý workshop, check-in và theo dõi nguồn đăng ký."],
+          ["Campus Pro", "Kết nối CLB và tổng hợp hoạt động toàn trường."],
+          [
+            "Enterprise",
+            "Tài trợ chương trình, đề xuất bài toán thực tế và xem báo cáo tổng hợp.",
+          ],
+        ].map(([t, d]) => (
+          <div key={t} className="panel stack">
+            <h3>{t}</h3>
+            <p>{d}</p>
+          </div>
+        ))}
+      </div>
+      <Proposal />
+    </>
+  );
+}

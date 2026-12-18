@@ -1,0 +1,502 @@
+import { z } from "zod";
+export const campuses = [
+  {
+    id: "song-hong",
+    name: "Đại học Sông Hồng",
+    city: "Hà Nội",
+    fields: "Công nghệ · AI · Dữ liệu",
+    verified: true,
+  },
+  {
+    id: "dong-hai",
+    name: "Đại học Đông Hải",
+    city: "Đà Nẵng",
+    fields: "Thiết kế · Sản phẩm",
+    verified: true,
+  },
+  {
+    id: "nam-viet",
+    name: "Đại học Nam Việt",
+    city: "TP. Hồ Chí Minh",
+    fields: "Kinh doanh · Công nghệ",
+    verified: true,
+  },
+  {
+    id: "phu-sa",
+    name: "Học viện Phù Sa",
+    city: "Cần Thơ",
+    fields: "Môi trường · AI",
+    verified: false,
+  },
+];
+export const clubs = [
+  "CLB AI Lab",
+  "CLB Design Hub",
+  "CLB Khởi nghiệp",
+  "CLB Sống xanh",
+  "CLB Lập trình",
+  "CLB Nhiếp ảnh",
+].map((name, i) => ({
+  name,
+  id: "club-" + i,
+  campus: campuses[i % 4],
+  verified: i !== 3 && i !== 5,
+}));
+export const goals = [
+  "AI",
+  "Thiết kế",
+  "Kinh doanh",
+  "Lập trình",
+  "Môi trường",
+];
+export const times = ["Linh hoạt", "Buổi sáng", "Buổi chiều", "Buổi tối"];
+export const mentors = [
+  "An Nhiên",
+  "Minh Khang",
+  "Hải Yến",
+  "Bảo Trâm",
+  "Tuấn Kiệt",
+  "Hà Linh",
+].map((name, i) => ({
+  id: "mentor-" + i,
+  name,
+  topic: goals[i % 5],
+  skill: [
+    "Machine Learning",
+    "UX Research",
+    "Chiến lược sản phẩm",
+    "Web & API",
+    "Kinh tế tuần hoàn",
+    "Phân tích dữ liệu",
+  ][i],
+  campus: campuses[i % 4],
+  time: times[3 - (i % 3)],
+  day: ["Thứ ba", "Thứ tư", "Thứ sáu"][i % 3],
+  verified: i !== 4,
+}));
+export const teams = ["Trợ lý học tập Mây", "Bản đồ tái chế", "Chợ đồ án"].map(
+  (name, i) => ({
+    name,
+    id: "team-" + i,
+    topic: ["AI", "Môi trường", "Kinh doanh"][i],
+    need: [
+      "Lập trình, Thiết kế",
+      "Dữ liệu, UX Research",
+      "Marketing, Lập trình",
+    ][i],
+    campus: campuses[i],
+  }),
+);
+export const roles = {
+  guest: "Khách",
+  student: "Sinh viên",
+  org: "CLB / BTC",
+  amb: "Đại sứ",
+  mentor: "Mentor",
+  school: "Nhà trường",
+  partner: "Doanh nghiệp",
+  admin: "Admin",
+};
+export type Role = keyof typeof roles;
+export const home: Record<Role, string> = {
+  guest: "/",
+  student: "/me",
+  org: "/organizer",
+  amb: "/ambassador",
+  mentor: "/mentor",
+  school: "/school",
+  partner: "/partners",
+  admin: "/admin",
+};
+export const sources = {
+  direct: "Trực tiếp",
+  club: "Câu lạc bộ",
+  amb01: "Đại sứ An",
+  amb02: "Đại sứ Bình",
+  friend: "Bạn bè",
+};
+export type Source = keyof typeof sources;
+const short = z.string().trim().min(1).max(180);
+export const briefSchema = z.object({
+  topic: short,
+  goal: short,
+  audience: short,
+  level: z.enum(["Nhập môn", "Trung cấp", "Nâng cao"]),
+  organizerId: z.string().refine((v) => clubs.some((c) => c.id === v)),
+  format: z.enum(["Trực tiếp", "Trực tuyến"]),
+  location: short,
+  duration: z.number().int().min(30).max(480),
+  start: z.iso.datetime({ local: true }),
+  capacity: z.number().int().min(1).max(2000),
+  budget: z.string().max(60),
+});
+export type Brief = z.infer<typeof briefSchema>;
+const field = z.string().trim().min(1).max(1600);
+export const planSchema = z
+  .object({
+    title: short,
+    summary: field,
+    agenda: field,
+    prerequisites: field,
+    outcomes: field,
+    mentorCriteria: field,
+    promo: field,
+    next: field,
+  })
+  .strict();
+export type Plan = z.infer<typeof planSchema>;
+export const labels: Record<keyof Plan, string> = {
+  title: "Tiêu đề",
+  summary: "Giới thiệu",
+  agenda: "Lịch trình",
+  prerequisites: "Điều kiện tham gia",
+  outcomes: "Mục tiêu học tập",
+  mentorCriteria: "Tiêu chí mentor",
+  promo: "Nội dung truyền thông",
+  next: "Cơ hội tiếp theo",
+};
+export const profileSchema = z.object({
+  campus: z.string().max(60),
+  goal: z.enum(goals as [string, ...string[]]),
+  major: z.string().max(80),
+  skills: z.string().max(100),
+  time: z.enum(times as [string, ...string[]]),
+});
+export type Profile = z.infer<typeof profileSchema>;
+export function future(days: number, hr = 19) {
+  return (
+    new Date(Date.now() + days * 86400000 + 7 * 3600000)
+      .toISOString()
+      .slice(0, 10) +
+    "T" +
+    hr +
+    ":00"
+  );
+}
+export function initialBrief(): Brief {
+  return {
+    topic: "AI từ con số 0",
+    goal: "Xây dựng bản mẫu AI đầu tiên",
+    audience: "Sinh viên chưa từng thi hackathon",
+    level: "Nhập môn",
+    organizerId: "club-0",
+    format: "Trực tiếp",
+    location: "Phòng A101",
+    duration: 120,
+    start: future(7),
+    capacity: 60,
+    budget: "",
+  };
+}
+export function fallback(b: Brief): Plan {
+  const a = Math.round(b.duration / 6),
+    c = Math.round(b.duration * 0.75);
+  return {
+    title: b.topic,
+    summary: `Buổi thực hành dành cho ${b.audience.toLowerCase()}. Bạn sẽ làm việc theo nhóm nhỏ để thử nghiệm ý tưởng và nhận góp ý trực tiếp.`,
+    agenda: `00–${a} phút · Làm quen với chủ đề “${b.topic}”\n${a}–${c} phút · Thực hành theo nhóm. ${b.goal}.\n${c}–${b.duration} phút · Trình bày, nhận phản hồi và hỏi đáp`,
+    prerequisites:
+      b.level === "Nhập môn"
+        ? "Không yêu cầu kinh nghiệm. Chuẩn bị laptop và một vấn đề bạn muốn giải quyết."
+        : "Cần kiến thức cơ bản về chủ đề và laptop cá nhân.",
+    outcomes: `${b.goal}.\nTrình bày kết quả và xác định một cải tiến sau buổi học.`,
+    mentorCriteria: `Có kinh nghiệm thực hành về ${b.topic}, từng hướng dẫn sinh viên.`,
+    promo: `Cùng thử sức với “${b.topic}”! Mang theo một ý tưởng và tìm đồng đội để biến nó thành bản mẫu trong ${b.duration} phút.`,
+    next: "Tìm đội để phát triển bản mẫu và đặt lịch nhận góp ý từ mentor.",
+  };
+}
+export type Activity = Brief &
+  Plan & {
+    id: string;
+    kind: string;
+    art: number;
+    price: number;
+    origin: "external" | "internal";
+    sourceUrl: string;
+    lastVerifiedAt: string | null;
+    startAt: string;
+    endAt: string;
+    registrationDeadline: string;
+    status: "published" | "hidden";
+    mentorId?: string;
+  };
+export function publish(b: Brief, p: Plan, id: string): Activity {
+  const startAt = b.start + ":00+07:00";
+  return {
+    ...b,
+    ...p,
+    id,
+    art: 0,
+    kind: "Workshop",
+    price: 0,
+    origin: "internal",
+    sourceUrl: "/events/" + id,
+    lastVerifiedAt: new Date().toISOString(),
+    startAt,
+    endAt: new Date(Date.parse(startAt) + b.duration * 60000).toISOString(),
+    registrationDeadline: startAt,
+    status: "published",
+  };
+}
+export const dateText = (d: string) =>
+  new Date(d).toLocaleDateString("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "Asia/Ho_Chi_Minh",
+  });
+export const hour = (d: string) =>
+  new Date(d).toLocaleTimeString("vi-VN", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Asia/Ho_Chi_Minh",
+  });
+export const slug = (s: string) =>
+  s
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .replaceAll("đ", "d")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+export const has = (s: string, q: string) => slug(s).includes(slug(q));
+export function catalog() {
+  return [
+    "AI từ con số 0",
+    "Design Thinking thực chiến",
+    "Hackathon Campus Sprint",
+    "Xây dựng API đầu tiên",
+    "Dữ liệu cho một campus xanh",
+    "AI trong phân tích dữ liệu",
+    "Pitch ý tưởng trong 3 phút",
+    "Lập trình giao diện web",
+    "Thử thách thiết kế trải nghiệm",
+    "Kaggle Competitions",
+  ].map((topic, i) => {
+    const organizer = [0, 1, 2, 4, 3, 0, 2, 4, 1, 0][i],
+      online = i % 3 === 1 || i === 9;
+    const b: Brief = {
+      ...initialBrief(),
+      topic,
+      goal: [
+        "Tạo trợ lý AI cho việc học",
+        "Phỏng vấn người dùng và thử nghiệm một giải pháp",
+        "Lập đội và xây dựng sản phẩm trong một ngày",
+        "Kết nối ứng dụng với dữ liệu",
+        "Phân tích dữ liệu môi trường",
+        "Tạo biểu đồ từ dữ liệu thô",
+        "Trình bày mô hình kinh doanh",
+        "Tự tạo trang web đầu tiên",
+        "Thiết kế quy trình đăng ký",
+        "Khám phá đề bài khoa học dữ liệu",
+      ][i],
+      organizerId: clubs[organizer].id,
+      format: online ? "Trực tuyến" : "Trực tiếp",
+      location: online ? "Trực tuyến" : "Hội trường " + ["A", "B", "C"][i % 3],
+      start: future(
+        [2, 4, 6, 9, 11, 14, 16, -2, 18, 30][i],
+        [19, 14, 10][i % 3],
+      ),
+      capacity: i === 8 ? 1 : 60,
+      audience: "Sinh viên quan tâm đến " + topic,
+    };
+    const e = publish(
+      b,
+      {
+        ...fallback(b),
+        summary:
+          b.goal +
+          ". Cùng thực hành, trao đổi và nhận góp ý từ cộng đồng sinh viên.",
+      },
+      "hd-" + i,
+    );
+    e.art = i % 3;
+    e.kind = [
+      "Workshop",
+      "Workshop",
+      "Hackathon",
+      "Workshop",
+      "Dự án",
+      "Workshop",
+      "Cuộc thi",
+      "Workshop",
+      "Cuộc thi",
+      "Cuộc thi",
+    ][i];
+    e.mentorId = mentors[[0, 1, 2, 3, 4, 5, 2, 3, 1, 5][i]].id;
+    if (i === 6) e.price = 50000;
+    if (i === 9)
+      Object.assign(e, {
+        origin: "external",
+        sourceUrl: "https://www.kaggle.com/competitions",
+        lastVerifiedAt: null,
+        summary:
+          "Danh mục cuộc thi của Kaggle. Lịch và điều kiện tùy từng đề bài, vui lòng kiểm tra trên trang chính thức.",
+        mentorId: undefined,
+      });
+    return e;
+  });
+}
+export const clubOf = (e: Activity) =>
+  clubs.find((c) => c.id === e.organizerId)!;
+export type Log = {
+  id: string;
+  timestamp: number;
+  sessionId: string;
+  userId?: string;
+  eventId: string;
+  eventName:
+    | "visit"
+    | "register"
+    | "cancel"
+    | "attend"
+    | "mentor"
+    | "team"
+    | "share"
+    | "outbound"
+    | "challenge";
+  referralCode: Source;
+};
+export type Registration = {
+  eventId: string;
+  userId: string;
+  ref: Source;
+  attended?: number;
+  challenge?: string;
+};
+export type Decision = "Đang chờ" | "Đã chấp nhận" | "Đã từ chối";
+export type State = {
+  version: 1;
+  session: string;
+  role: Role;
+  profile?: Profile;
+  events: Activity[];
+  registrations: Registration[];
+  logs: Log[];
+  refs: Record<string, Source>;
+  saved: string[];
+  joined: string[];
+  requests: Record<string, Decision>;
+  proposals: string[];
+  studio?: { brief: Brief; plan?: Plan; mode?: string; approved?: boolean };
+  focus?: string;
+  confirmed: string[];
+  feedback: Record<string, string>;
+  tasks: string[];
+};
+export const student = "sv-demo";
+export function seed(): State {
+  const s: State = {
+    version: 1,
+    session: crypto.randomUUID(),
+    role: "guest",
+    events: catalog(),
+    registrations: [],
+    logs: [],
+    refs: {},
+    saved: [],
+    joined: [],
+    requests: {},
+    proposals: [],
+    confirmed: [],
+    feedback: {},
+    tasks: [],
+  };
+  s.registrations.push({ eventId: "hd-8", userId: "sv-mau", ref: "club" });
+  for (const eventName of ["visit", "register"] as const)
+    s.logs.push({
+      eventId: "hd-8",
+      userId: "sv-mau",
+      sessionId: "mau",
+      timestamp: Date.now(),
+      eventName,
+      id: "mau-" + eventName,
+      referralCode: "club",
+    });
+  return s;
+}
+export const seats = (e: Activity, s: State) =>
+  e.capacity - s.registrations.filter((r) => r.eventId === e.id).length;
+export function availability(e: Activity, s: State, now = Date.now()) {
+  return e.status !== "published"
+    ? "Tạm ẩn"
+    : e.origin === "external"
+      ? "Trang ngoài"
+      : Date.parse(e.registrationDeadline) <= now
+        ? "Đã đóng"
+        : seats(e, s) <= 0
+          ? "Hết chỗ"
+          : "Đang mở";
+}
+export function log(
+  s: State,
+  eventId: string,
+  eventName: Log["eventName"],
+  source?: Source,
+) {
+  const referralCode = source || s.refs[eventId] || "direct";
+  const last = s.logs.findLast(
+    (l) =>
+      l.sessionId === s.session &&
+      l.eventId === eventId &&
+      (l.eventName === eventName ||
+        (eventName === "register" && l.eventName === "cancel")) &&
+      l.referralCode === referralCode,
+  );
+  if (
+    last?.eventName === eventName &&
+    ["visit", "register", "attend", "outbound", "share"].includes(eventName)
+  )
+    return;
+  s.logs.push({
+    id: crypto.randomUUID(),
+    timestamp: Date.now(),
+    sessionId: s.session,
+    userId:
+      eventName === "visit" || eventName === "outbound" ? undefined : student,
+    eventId,
+    eventName,
+    referralCode,
+  });
+}
+export function funnel(logs: Log[], id: string, source?: Source) {
+  const rows = logs.filter(
+    (l) => l.eventId === id && (!source || l.referralCode === source),
+  );
+  const group = (name: Log["eventName"]) =>
+    rows.filter((l) => l.eventName === name);
+  const unique = (r: Log[]) =>
+    new Set(r.map((l) => l.userId || l.sessionId)).size;
+  const visits = new Set(group("visit").map((l) => l.sessionId)).size,
+    regs = unique(group("register")),
+    attended = unique(group("attend"));
+  const fresh = unique(
+    group("register").filter(
+      (l) =>
+        logs.find((x) => x.eventName === "register" && x.userId === l.userId)
+          ?.id === l.id,
+    ),
+  );
+  const next = unique(
+    group("attend").filter((l) =>
+      logs.some(
+        (x) =>
+          x.userId === l.userId &&
+          x.timestamp > l.timestamp &&
+          x.timestamp - l.timestamp <= 30 * 86400000 &&
+          ["register", "mentor", "team", "challenge"].includes(x.eventName),
+      ),
+    ),
+  );
+  return {
+    "Lượt xem riêng biệt": visits,
+    "Đăng ký": regs,
+    "Người mới": fresh,
+    "Tham dự": attended,
+    "Kích hoạt": attended,
+    "Tiếp tục trong 30 ngày": next,
+    "Lượt mời": unique(group("share")),
+    "Tỷ lệ đăng ký": visits ? Math.round((regs / visits) * 100) + "%" : "—",
+    "Tỷ lệ check-in": regs ? Math.round((attended / regs) * 100) + "%" : "—",
+  };
+}

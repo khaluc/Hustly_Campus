@@ -1,0 +1,42 @@
+{
+  "name": "hustly-campus",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build --webpack",
+    "start": "next start",
+    "lint": "eslint app lib preview tests",
+    "typecheck": "tsc --noEmit",
+    "test": "playwright test",
+    "preview:build": "node scripts/preview.mjs"
+  },
+  "dependencies": {
+    "@fontsource/be-vietnam-pro": "^5.2.0",
+    "fflate": "^0.8.4",
+    "lucide-react": "latest",
+    "next": "16.5.3",
+    "qrcode.react": "^4.2.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/postcss": "^4.1.0",
+    "@types/node": "^24",
+    "@types/pngjs": "^6.0.5",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "esbuild": "latest",
+    "eslint": "^9",
+    "eslint-config-next": "16.5.3",
+    "jsqr": "^1.4.0",
+    "pngjs": "^7.0.0",
+    "postcss": "^8",
+    "prettier": "^3.6",
+    "tailwindcss": "^4.1.0",
+    "typescript": "~5.9.3"
+  }
+}
