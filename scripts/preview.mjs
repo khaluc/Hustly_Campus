@@ -18,6 +18,9 @@ const styles = await postcss([tailwind({ optimize: true })]).process(
   { from: "app/globals.css" },
 );
 const assets = {
+  campusArtwork: (await readFile("public/campus-poster.webp")).toString(
+    "base64",
+  ),
   bundle: output(".js"),
   css: output(".css") + styles.css,
   icon: await readFile("app/icon.svg", "utf8"),

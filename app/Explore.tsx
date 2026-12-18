@@ -38,7 +38,7 @@ import {
   Modal,
 } from "./ui";
 import { CompetitionBanner, Ideas } from "./Hack";
-import { Hat, HatDivider } from "./Art";
+import { CampusPoster, HatDivider } from "./Art";
 import { findCampuses, locations, matchesField } from "../lib/directory";
 const cities = ["Tất cả khu vực", ...locations];
 const question = [
@@ -111,151 +111,155 @@ export function Landing() {
     .sort((a, b) => a.startAt.localeCompare(b.startAt));
   const size = events.length;
   return (
-    <div className="wrap landing">
-      <section className="hero">
-        <div className="hero-text">
-          <div className="eyebrow">
-            <GraduationCap size={21} />
-            Mạng lưới sinh viên Việt Nam
-          </div>
-          <h1>
-            Từ giảng đường,
-            <br />
-            <span>vươn ra thế giới.</span>
-          </h1>
-          <p>
-            Khám phá workshop, kết nối mentor và tìm đồng đội để biến ý tưởng
-            thành dự án ngay tại trường bạn.
-          </p>
-          <div className="row actions">
-            <a className="btn primary" href="/campus">
-              <MapPin />
-              Tìm campus của bạn
-            </a>
-            <button
-              className="btn"
-              onClick={() => {
-                update((d) => {
-                  d.role = "org";
-                });
-                navigate("/organizer");
-              }}
-            >
-              <Handshake />
-              Tổ chức cùng Hustly
-            </button>
-          </div>
-          <Assistant />
-        </div>
-        <Hat />
-      </section>
-      <SearchBar />
-      <CompetitionBanner />
-      <section className="upcoming">
-        <SectionTitle title="Sắp diễn ra" href="/events">
-          {size > 1 && (
-            <div className="row carousel">
+    <div className="landing">
+      <div className="hero-stage">
+        <section className="wrap hero">
+          <div className="hero-text">
+            <div className="eyebrow">
+              <GraduationCap size={21} />
+              Mạng lưới sinh viên Việt Nam
+            </div>
+            <h1>
+              Từ giảng đường,
+              <br />
+              <span>vươn ra thế giới.</span>
+            </h1>
+            <p>
+              Khám phá workshop, kết nối mentor và tìm đồng đội để biến ý tưởng
+              thành dự án ngay tại trường bạn.
+            </p>
+            <div className="row actions">
+              <a className="btn primary" href="/campus">
+                <MapPin />
+                Tìm campus của bạn
+              </a>
               <button
-                aria-label="Hoạt động trước"
-                className="icon"
-                onClick={() => set((pos + size - 1) % size)}
+                className="btn"
+                onClick={() => {
+                  update((d) => {
+                    d.role = "org";
+                  });
+                  navigate("/organizer");
+                }}
               >
-                <ChevronLeft />
-              </button>
-              <button
-                aria-label="Hoạt động sau"
-                className="icon"
-                onClick={() => set((pos + 1) % size)}
-              >
-                <ChevronRight />
+                <Handshake />
+                Tổ chức cùng Hustly
               </button>
             </div>
-          )}
-        </SectionTitle>
-        <Cards
-          items={[...events.slice(pos), ...events.slice(0, pos)].slice(0, 3)}
-        />
-      </section>
-      <HatDivider />
-      <section className="featured-campuses">
-        <SectionTitle title="Campus nổi bật" href="/campus" />
-        <Schools items={campuses.slice(0, 3)} />
-      </section>
-      <section className="journey">
-        <SectionTitle title="Từ workshop đến dự án" />
-        <div className="cards">
-          {[
-            [
-              "Workshop",
-              "Học qua thực hành",
-              "Chọn một chủ đề, thử sức với bài tập ngay tại lớp.",
-              "/events",
-            ],
-            [
-              "Mentor",
-              "Gặp người hướng dẫn",
-              "Mang câu hỏi đến buổi cố vấn và cải thiện bản mẫu.",
-              "/mentors",
-            ],
-            [
-              "Dự án",
-              "Xây dựng cùng đội",
-              "Tìm người có kỹ năng bổ trợ và cùng phát triển sản phẩm.",
-              "/teams",
-            ],
-          ].map(([k, v, desc, link]) => (
-            <a key={k} href={link}>
-              <small>{k}</small>
-              <h3>{v}</h3>
-              <p>{desc}</p>
+            <Assistant />
+          </div>
+          <CampusPoster />
+        </section>
+      </div>
+      <div className="wrap page-feed">
+        <SearchBar />
+        <CompetitionBanner />
+        <section className="upcoming">
+          <SectionTitle title="Sắp diễn ra" href="/events">
+            {size > 1 && (
+              <div className="row carousel">
+                <button
+                  aria-label="Hoạt động trước"
+                  className="icon"
+                  onClick={() => set((pos + size - 1) % size)}
+                >
+                  <ChevronLeft />
+                </button>
+                <button
+                  aria-label="Hoạt động sau"
+                  className="icon"
+                  onClick={() => set((pos + 1) % size)}
+                >
+                  <ChevronRight />
+                </button>
+              </div>
+            )}
+          </SectionTitle>
+          <Cards
+            items={[...events.slice(pos), ...events.slice(0, pos)].slice(0, 3)}
+          />
+        </section>
+        <HatDivider />
+        <section className="featured-campuses">
+          <SectionTitle title="Campus nổi bật" href="/campus" />
+          <Schools items={campuses.slice(0, 3)} />
+        </section>
+        <section className="journey">
+          <SectionTitle title="Từ workshop đến dự án" />
+          <div className="cards">
+            {[
+              [
+                "Workshop",
+                "Học qua thực hành",
+                "Chọn một chủ đề, thử sức với bài tập ngay tại lớp.",
+                "/events",
+              ],
+              [
+                "Mentor",
+                "Gặp người hướng dẫn",
+                "Mang câu hỏi đến buổi cố vấn và cải thiện bản mẫu.",
+                "/mentors",
+              ],
+              [
+                "Dự án",
+                "Xây dựng cùng đội",
+                "Tìm người có kỹ năng bổ trợ và cùng phát triển sản phẩm.",
+                "/teams",
+              ],
+            ].map(([k, v, desc, link]) => (
+              <a key={k} href={link}>
+                <small>{k}</small>
+                <h3>{v}</h3>
+                <p>{desc}</p>
+              </a>
+            ))}
+          </div>
+        </section>
+        <section>
+          <SectionTitle title="Gặp gỡ mentor" href="/mentors" />
+          <People items={mentors} compact />
+        </section>
+        <section className="story">
+          <div>
+            <div className="eyebrow">Câu chuyện minh họa</div>
+            <h2>Từ một bài tập nhỏ đến trợ lý học tập Mây</h2>
+            <p>
+              Sau workshop AI, An mang bản mẫu đến buổi cố vấn. Một bạn thiết kế
+              và một bạn lập trình cùng tham gia để thử nghiệm với nhóm học của
+              mình.
+            </p>
+            <a className="link" href="/teams">
+              Khám phá các đội
             </a>
-          ))}
-        </div>
-      </section>
-      <section>
-        <SectionTitle title="Gặp gỡ mentor" href="/mentors" />
-        <People items={mentors} compact />
-      </section>
-      <section className="story">
-        <div>
-          <div className="eyebrow">Câu chuyện minh họa</div>
-          <h2>Từ một bài tập nhỏ đến trợ lý học tập Mây</h2>
-          <p>
-            Sau workshop AI, An mang bản mẫu đến buổi cố vấn. Một bạn thiết kế
-            và một bạn lập trình cùng tham gia để thử nghiệm với nhóm học của
-            mình.
-          </p>
-          <a className="link" href="/teams">
-            Khám phá các đội
-          </a>
-        </div>
-        <div>
-          <div className="eyebrow">Dành cho CLB và đối tác</div>
-          <h2>Mở workshop tại trường bạn</h2>
-          <p>
-            Lên lịch trình, chia sẻ mã QR và theo dõi hành trình tham gia của
-            sinh viên.
-          </p>
-          <a className="btn" href="/partners">
-            Tìm hiểu hợp tác
-          </a>
-        </div>
-      </section>
-      <section className="faq">
-        <h2>Câu hỏi thường gặp</h2>
-        <div>
-          {question.map(([q, a]) => (
-            <details key={q}>
-              <summary>
-                {q}
-                <Plus />
-                <Minus />
-              </summary>
-              <p>{a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
+          </div>
+          <div>
+            <div className="eyebrow">Dành cho CLB và đối tác</div>
+            <h2>Mở workshop tại trường bạn</h2>
+            <p>
+              Lên lịch trình, chia sẻ mã QR và theo dõi hành trình tham gia của
+              sinh viên.
+            </p>
+            <a className="btn" href="/partners">
+              Tìm hiểu hợp tác
+            </a>
+          </div>
+        </section>
+        <section className="faq">
+          <h2>Câu hỏi thường gặp</h2>
+          <div>
+            {question.map(([q, a]) => (
+              <details key={q}>
+                <summary>
+                  {q}
+                  <Plus />
+                  <Minus />
+                </summary>
+                <p>{a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      </div>
     </div>
   );
 }

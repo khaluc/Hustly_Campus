@@ -189,11 +189,18 @@ test("responsive, keyboard and public routes", async ({ page: p }) => {
         ),
         path + " " + width,
       ).toBeLessThanOrEqual(0);
-      if (path === "/")
+      if (path === "/") {
+        const poster = p.locator(".campus-poster img");
+        await expect(poster).toBeVisible();
+        await expect(p.locator(".hero .hat")).toHaveCount(0);
+        await expect(p.locator(".upcoming + .hat-divider svg")).toBeVisible();
+        await expect(p.locator("header .logo svg")).toBeVisible();
+        await poster.evaluate((el: HTMLImageElement) => el.decode());
         await p.screenshot({
           path: "qa/home-" + width + ".png",
           fullPage: true,
         });
+      }
     }
   }
   await p.goto("/");

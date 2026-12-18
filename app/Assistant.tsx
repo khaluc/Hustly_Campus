@@ -138,7 +138,11 @@ export function Assistant({
         <input
           id={studio ? "studio-prompt" : "hoi-ai"}
           aria-label={current}
-          placeholder={example}
+          placeholder={
+            workshop
+              ? "Workshop Python 90 phút"
+              : "Mới học AI, chọn mentor nào?"
+          }
           autoComplete="off"
           maxLength={600}
           minLength={2}

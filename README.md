@@ -197,7 +197,7 @@ Sản phẩm không phải một landing page đẹp nhưng vô dụng. Một BT
 
 Theo cập nhật thiết kế, giao diện dùng nền vàng rơm lấy cảm hứng từ nón lá, chuyển từ `#FFF0BC` và `#FFE9A3` sang `#FFF9E8`. Chữ chính dùng xanh đậm `#172E35`, nút chính dùng xanh ngọc `#006354`. Mục 4.2 bên trên giữ lại bảng màu gốc để đối chiếu.
 
-Bản thử nghiệm ngày 18/12/2026 dùng Next.js App Router, React, TypeScript, Tailwind CSS, Lucide, Zod và Be Vietnam Pro đóng gói cục bộ. Thư mục ban đầu gồm `README (1).md` và `hustlyspace-reference.png`. Tệp này giữ nguyên 14 mục đặc tả ở trên. Nội dung giao diện, SVG nón lá và ba mẫu áp phích được viết riêng. Không nhập tài sản hoặc danh sách người tham dự của Team1.
+Bản thử nghiệm ngày 18/12/2026 dùng Next.js App Router, React, TypeScript, Tailwind CSS, Lucide, Zod và Be Vietnam Pro đóng gói cục bộ. Thư mục ban đầu gồm `README (1).md` và `hustlyspace-reference.png`. Tệp này giữ nguyên 14 mục đặc tả ở trên. Nội dung giao diện, biểu tượng nón lá và ba mẫu áp phích sự kiện được viết riêng. Không nhập tài sản hoặc danh sách người tham dự của Team1.
 
 ### Chạy trên máy
 
@@ -220,7 +220,7 @@ Mở [Danh mục campus](http://localhost:3000/campus) hoặc chọn **Campus n�
 
 ### Hồ sơ sinh viên và HACK@HUSTLY 2026
 
-Giao diện hiện dùng nền đen than, chữ sáng, nút đỏ, điểm nhấn xanh ngọc và nón lá vàng. Tông màu và khung vuông theo yêu cầu giao diện mới. Khung đại diện của sáu mentor chỉ hiển thị chữ `hustly`. Tên và vai trò đều giả lập. Đây không phải danh sách giám khảo của BTC.
+Theo yêu cầu cập nhật, giao diện dùng nền hồng phấn chuyển sắc, thanh điều hướng trắng, chữ hồng đậm và khung vuông. Áp phích sinh viên thay cho nón lá lớn ở đầu trang. Logo, avatar và dải phân cách giữa sự kiện và campus vẫn dùng họa tiết nón lá. Áp phích được tạo bằng AI riêng cho Hustly Campus và lưu cục bộ trong `public/campus-poster.webp`. Khung đại diện của sáu mentor chỉ hiển thị chữ `hustly`. Tên và vai trò đều giả lập. Đây không phải danh sách giám khảo của BTC.
 
 - Mở [Cuộc thi](http://localhost:3000/hack), chọn Enhance, Expand hoặc Pivot. Bấm **Xem ý tưởng → Lưu vào hồ sơ**. Các ý tưởng và độ khó là gợi ý của prototype. Ba hướng dự thi lấy từ [booklet của BTC](https://drive.google.com/file/d/1c0gS0M9x1d6NrGTUlyJoeAMXlENXf0Ih/view?usp=sharing).
 - Mở [Tạo hồ sơ](http://localhost:3000/onboarding) hoặc chọn **Sinh viên → Hồ sơ của tôi → Sửa hồ sơ**. Có thể chọn avatar pixel, tên viết tắt hoặc ảnh JPG, PNG, WebP tối đa 5 MB. Ảnh được cắt vuông 256 px trong trình duyệt. Chọn tối đa 8 kỹ năng và bật tìm đội nếu muốn. Khi thiếu tên trường, chọn **Trường khác**. Tên nhập tay chỉ lưu trong hồ sơ.

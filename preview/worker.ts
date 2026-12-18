@@ -1,5 +1,5 @@
 import { ai } from "../lib/server";
-declare const bundle: string, css: string, icon: string;
+declare const campusArtwork: string, bundle: string, css: string, icon: string;
 const html =
   '<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hustly Campus · Từ giảng đường, vươn ra thế giới</title><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/app.css"></head><body><div id="app"></div><script src="/app.js" defer></script></body></html>';
 function serve(body: string, type: string) {
@@ -23,6 +23,16 @@ const worker = {
       ].includes(path)
     )
       return ai(req, env);
+    if (path === "/campus-poster.webp")
+      return new Response(
+        Uint8Array.from(atob(campusArtwork), (c) => c.charCodeAt(0)),
+        {
+          headers: {
+            "Content-Type": "image/webp",
+            "Cache-Control": "public, max-age=3600",
+          },
+        },
+      );
     if (path === "/app.js") return serve(bundle, "text/javascript");
     if (path === "/app.css") return serve(css, "text/css");
     if (path === "/icon.svg" || path === "/favicon.ico")
