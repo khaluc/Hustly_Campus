@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Assistant } from "./Assistant";
 import {
   MapPin,
   Search,
@@ -144,6 +145,7 @@ export function Landing() {
               Tổ chức cùng Hustly
             </button>
           </div>
+          <Assistant />
         </div>
         <Hat />
       </section>

@@ -2007,3 +2007,132 @@ dialog:has(.editor) .icon {
     grid-column: 1;
   }
 }
+.ask-ai {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0 0 24px;
+}
+.hero .ask-ai {
+  margin: 27px 0 0;
+  width: min(96%, 560px);
+}
+.ai-heading,
+.ai-hint,
+.prompt-entry {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ai-heading {
+  font-size: 14px;
+  gap: 16px;
+  font-weight: 600;
+  color: var(--mint);
+}
+.ai-heading button {
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+  padding: 4px 0;
+}
+.ai-heading button[aria-pressed="true"] {
+  color: var(--mint);
+  border-bottom-color: var(--mint);
+}
+.prompt-entry {
+  border: 1px solid #595961;
+  padding: 5px;
+  gap: 6px;
+  background: var(--panel);
+}
+.prompt-entry:focus-within {
+  border-color: var(--mint);
+}
+.prompt-entry input {
+  border: 0;
+  background: transparent;
+  padding: 8px;
+  min-width: 0;
+  min-height: 40px;
+  flex: 1;
+  font-size: 14px;
+}
+.prompt-entry input:focus-visible {
+  outline: none;
+}
+.prompt-entry .btn {
+  font-size: 14px;
+  min-height: 40px;
+  padding: 8px 14px;
+  gap: 8px;
+}
+.prompt-entry .btn svg {
+  width: 17px;
+  height: 17px;
+}
+.prompt-entry .btn:disabled {
+  opacity: 1;
+  background: #39393e;
+  border-color: #48484e;
+  color: #e8e8eb;
+}
+.ai-hint {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ai-hint small,
+.ai-hint .link {
+  font-size: 12px;
+  line-height: 1.5;
+}
+.ai-reply {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 16px;
+  background: var(--panel);
+  border-left: 2px solid var(--mint);
+  overflow-wrap: anywhere;
+}
+.ai-reply strong {
+  color: var(--straw);
+  font-size: 13px;
+}
+.ai-reply p,
+.hero .ai-reply p {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text);
+}
+.ai-reply small {
+  font-size: 13px;
+}
+@media (max-width: 1020px) {
+  .prompt-entry .btn {
+    font-size: 13px;
+    padding-inline: 10px;
+  }
+  .prompt-entry .btn svg {
+    display: none;
+  }
+  .ai-hint {
+    gap: 4px 10px;
+  }
+}
+@media (max-width: 700px) {
+  .hero .ask-ai {
+    width: 100%;
+    margin-top: 18px;
+  }
+  .ai-heading {
+    gap: 12px;
+    font-size: 13px;
+  }
+  .ai-hint small {
+    font-size: 11px;
+  }
+  .prompt-entry input {
+    padding: 6px;
+  }
+}

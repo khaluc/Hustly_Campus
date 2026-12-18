@@ -1,4 +1,12 @@
 import { z } from "zod";
+import {
+  answerSchema,
+  assistantContext,
+  localAnswer,
+  localOutline,
+  outlineSchema,
+  promptSchema,
+} from "./assistant";
 import { briefSchema, planSchema, fallback, organizers } from "./model";
 import { matchSchema, orderSchema, rank } from "./matching";
 type Env = { AI_API_KEY?: string; AI_MODEL?: string; AI_BASE_URL?: string };
@@ -74,6 +82,33 @@ export async function ai(req: Request, env: Env) {
     input = JSON.parse(raw);
   } catch {
     return bad();
+  }
+  if (new URL(req.url).pathname.endsWith("/assistant")) {
+    const parsed = promptSchema.safeParse(input);
+    if (!parsed.success) return bad();
+    const { kind, text } = parsed.data;
+    if (kind === "workshop") {
+      const outline = await generate(
+        env,
+        outlineSchema,
+        { text },
+        "Điền đủ 7 trường của workshop. topic là tên chủ đề ngắn. goal là mục tiêu thực hành, nếu chưa nêu hãy đề xuất một bài tập cụ thể. audience là nhóm người học, mặc định sinh viên. Ba chuỗi này phải có nội dung. duration là số phút, capacity là số người. Với từng trường duration, capacity, format, level mà người dùng không nêu, bắt buộc trả JSON null, không bỏ trường. Không đưa thông tin cá nhân vào kết quả.",
+      );
+      return Response.json({
+        mode: outline ? "AI" : "Chế độ mô phỏng",
+        outline: outline || localOutline(text),
+      });
+    }
+    const reply = await generate(
+      env,
+      answerSchema,
+      { text, context: assistantContext },
+      "Là trợ lý Hustly Campus, tư vấn bằng 2–3 câu tiếng Việt và chọn page phù hợp từ context.pages. Chỉ hỗ trợ học tập, mentor, đội dự án, workshop và cuộc thi trên Campus. Không tự tạo URL, lịch, tên, số chỗ hoặc kết quả, không khẳng định đã thao tác. Dữ liệu mentor và đội là demo. Nếu thiếu thông tin hãy nói rõ, hướng dẫn bước tra cứu tiếp theo.",
+    );
+    return Response.json({
+      mode: reply ? "AI" : "Chế độ mô phỏng",
+      reply: reply || localAnswer(text),
+    });
   }
   if (new URL(req.url).pathname.endsWith("/event-plan")) {
     const parsed = briefSchema.safeParse(input);

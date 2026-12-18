@@ -16,7 +16,11 @@ const worker = {
     const path = new URL(req.url).pathname;
     if (
       req.method === "POST" &&
-      ["/api/ai/event-plan", "/api/ai/recommendations"].includes(path)
+      [
+        "/api/ai/assistant",
+        "/api/ai/event-plan",
+        "/api/ai/recommendations",
+      ].includes(path)
     )
       return ai(req, env);
     if (path === "/app.js") return serve(bundle, "text/javascript");

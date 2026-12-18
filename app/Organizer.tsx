@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Assistant } from "./Assistant";
 import { Plus, Check, ScanLine, ClipboardPenLine } from "lucide-react";
 import {
   type Brief,
@@ -116,6 +117,7 @@ export function Studio() {
         title="AI Event Studio"
         sub="Workshop nội bộ · Nội dung tự lưu trên trình duyệt."
       />
+      {!p && <Assistant studio disabled={busy} />}
       {!p ? (
         <form
           className="panel stack"

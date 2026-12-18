@@ -228,6 +228,14 @@ Giao diện hiện dùng nền đen than, chữ sáng, nút đỏ, điểm nhấ
 - Trong [Hồ sơ](http://localhost:3000/me), mở tin để đánh dấu đã đọc, xem đội, lưu liên kết Drive và prototype, tự đánh dấu năm việc chuẩn bị bài nộp. Tiến độ tự khai độc lập với xác nhận của BTC. Danh sách tin tóm tắt từ thông báo và tài liệu công khai, không đồng bộ trực tiếp.
 - Đối chiếu [trang cuộc thi](https://www.hustlyspace.com/c/6Egf9ne6yu) và [thông báo BTC](https://www.hustlyspace.com/competition/1bc0393a-5b01-4608-9a4d-13d2ec9d479e/pool) ngày 18/12/2026. Phần mô tả vòng thi có nhắc pitch deck, checklist trong Campus theo booklet cuối ở trang 5–6. Nộp thật qua tài khoản dự thi trên HustlySpace. Bản preview riêng tư yêu cầu đăng nhập chủ sở hữu, nên cần kiểm tra quyền truy cập trước khi cung cấp cho giám khảo.
 
+### Nhập câu hỏi hoặc mô tả workshop
+
+Mở [ô Hỏi Hustly AI](http://localhost:3000/#hoi-ai) ngay dưới hai nút chính ở trang chủ. Chọn **Hỏi Hustly AI** để tìm mentor, đội hoặc hoạt động. Chọn **Soạn workshop** để nhập một câu như “Workshop Python cho 50 sinh viên năm nhất trong 90 phút”. Nút **Dùng ví dụ** điền câu mẫu để bạn sửa trước khi gửi.
+
+- `POST /api/ai/assistant` nhận loại yêu cầu và văn bản 2–600 ký tự. Khi có khóa, máy chủ gửi câu hỏi cùng dữ liệu demo phù hợp đến nhà cung cấp. Không nhập thông tin riêng tư. Đường dẫn điều hướng do ứng dụng chọn từ danh sách có sẵn. Khi AI không phản hồi hợp lệ, ứng dụng ghi rõ chế độ mô phỏng.
+- Với workshop, xem kết quả và bấm **Mở Studio với vai BTC** để áp dụng vào biểu mẫu. Có thể nhập trực tiếp ở phần **Điền nhanh bằng AI** trong [AI Event Studio](http://localhost:3000/organizer/new). Kiểm tra các giá trị điền sẵn, nhất là trường, đơn vị tổ chức, lịch và địa điểm trước khi tạo nháp. Áp dụng một yêu cầu mới thay nội dung đang soạn. Hoạt động chỉ công khai khi BTC duyệt và công bố.
+- Nếu Next.js báo hydration có `bis_skin_checked` hoặc `bis_register`, thử cửa sổ không bật tiện ích hoặc tắt quyền truy cập localhost của tiện ích đang sửa HTML. Xem [tài liệu Next.js](https://nextjs.org/docs/messages/react-hydration-error).
+
 ### Cấu hình AI
 
 Nếu chưa có `.env`, có thể sao chép `.env.example` thành `.env`. Giữ nguyên tệp hiện có nếu đã cấu hình. Điền khóa riêng vào `AI_API_KEY` trên máy chủ rồi khởi động lại Next.js. Mẫu dùng `AI_BASE_URL=https://api.fableaiapi.com/v1` và `AI_MODEL=claude-haiku-4-5-20251001`. Có thể thay bằng nhà cung cấp tương thích OpenAI Chat Completions. Không thêm tiền tố `NEXT_PUBLIC_` cho khóa và không ghi khóa thật vào tệp mẫu.
@@ -261,7 +269,7 @@ npm start
 
 Playwright tự mở bản production trên cổng 3177 với AI mô phỏng để tránh gọi model tính phí trong kiểm thử. Thư mục `qa/` chứa ảnh chụp trang chủ ở 1440, 1280, 768, 390 và 360 px cùng các màn hình nội bộ trên điện thoại. Test gồm giải mã ảnh QR thực, mở ở ngữ cảnh trình duyệt khác, xác minh số liệu, kiểm tra phản hồi AI lỗi và timeout giả lập, cùng kiểm tra độ tương phản tự động bằng axe trên sáu trang. Kiểm tra tự động chưa bao phủ toàn bộ WCAG.
 
-Bản preview riêng tư trên Sites dùng cùng React, CSS và hai hàm xử lý API, đóng gói thành Cloudflare Worker bằng `npm run preview:build`. Chạy `node scripts/serve-preview.mjs` để kiểm tra trên cổng 3181 và đặt `TEST_URL=http://127.0.0.1:3181` khi chạy Playwright với Worker. Không đóng gói khóa máy cá nhân. Worker chưa được cấu hình khóa sẽ chạy mô phỏng.
+Bản preview riêng tư trên Sites dùng cùng React, CSS và các hàm xử lý API, đóng gói thành Cloudflare Worker bằng `npm run preview:build`. Chạy `node scripts/serve-preview.mjs` để kiểm tra trên cổng 3181 và đặt `TEST_URL=http://127.0.0.1:3181` khi chạy Playwright với Worker. Không đóng gói khóa máy cá nhân. Worker chưa được cấu hình khóa sẽ chạy mô phỏng.
 
 ### Giới hạn và giả định
 
