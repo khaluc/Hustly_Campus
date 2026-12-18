@@ -14,6 +14,7 @@ import {
   Minus,
 } from "lucide-react";
 import {
+  campusId,
   campuses,
   clubs,
   mentors,
@@ -36,7 +37,8 @@ import {
   Modal,
 } from "./ui";
 import { Hat, HatDivider } from "./Art";
-const cities = ["Tất cả khu vực", ...campuses.map((c) => c.city)];
+import { findCampuses, locations, matchesField } from "../lib/directory";
+const cities = ["Tất cả khu vực", ...locations];
 const question = [
   [
     "Mình chưa từng thi hackathon, có thể tham gia không?",
@@ -262,20 +264,30 @@ function Verified({ yes }: { yes: boolean }) {
   );
 }
 function Schools({ items }: { items: typeof campuses }) {
-  const { s } = useApp();
   return !items.length ? (
-    <Empty />
+    <Empty>
+      Không tìm thấy cơ sở phù hợp. Thử tên ngắn hơn hoặc bỏ bớt bộ lọc.
+    </Empty>
   ) : (
-    <div className="cards">
+    <div className="cards schools">
       {items.map((c) => (
-        <a key={c.id} className="panel stack" href={"/campus/" + c.id}>
+        <a
+          key={c.id}
+          className="panel stack school-card"
+          href={"/campus/" + c.id}
+        >
           <div className="between">
-            <Landmark className="mint" />
+            <span className="row mint">
+              <Landmark size={21} />
+              {c.code ||
+                c.aliases.split(" ").filter((v) => /^[A-Z]{2,}$/.test(v))[0] ||
+                c.type}
+            </span>
             <span>{c.city}</span>
           </div>
           <h3>{c.name}</h3>
-          <p>{c.fields}</p>
-          <Verified yes={c.verified || s.confirmed.includes(c.id)} />
+          {c.fields && <p>{c.fields}</p>}
+          <small className="row mt-auto">{c.type} · Xem chi tiết</small>
         </a>
       ))}
     </div>
@@ -285,51 +297,106 @@ export function Campus() {
   const params = new URLSearchParams(location.search);
   const [q, setQ] = useState(params.get("q") || ""),
     [city, setCity] = useState(params.get("city") || cities[0]),
-    [field, setField] = useState("Tất cả ngành");
+    [type, setType] = useState("Tất cả loại hình"),
+    [field, setField] = useState("Tất cả lĩnh vực"),
+    [limit, more] = useState(12);
+  const found = findCampuses(q).filter(
+    (c) =>
+      (city === cities[0] || city === c.city) &&
+      (type === "Tất cả loại hình" || c.type === type) &&
+      (field === "Tất cả lĩnh vực" || matchesField(c, field)),
+  );
+  const change = (set: (v: string) => void) => (value: string) => {
+    more(12);
+    set(value);
+  };
   return (
     <>
       <Head
         title="Khám phá campus"
-        sub="Tìm cộng đồng theo trường, khu vực và sở thích."
+        sub="Tìm đại học, học viện và phân hiệu tại Việt Nam theo tên, mã hoặc địa phương."
       />
-      <div className="filters">
+      <div className="filters campus-filters">
         <input
+          type="search"
           aria-label="Từ khóa"
-          placeholder="Tên trường hoặc sở thích"
+          placeholder="Tên trường, mã hoặc tên viết tắt…"
           value={q}
-          onChange={(e) => setQ(e.target.value)}
+          onChange={(e) => change(setQ)(e.target.value)}
         />
-        <Select title="Thành phố" value={city} set={setCity} values={cities} />
         <Select
-          title="Ngành"
-          value={field}
-          set={setField}
+          title="Tỉnh, thành phố"
+          value={city}
+          set={change(setCity)}
+          values={cities}
+        />
+        <Select
+          title="Loại hình"
+          value={type}
+          set={change(setType)}
           values={[
-            "Tất cả ngành",
-            ...new Set(campuses.flatMap((c) => c.fields.split(" · "))),
+            "Tất cả loại hình",
+            "Đại học",
+            "Học viện",
+            "Phân hiệu / Cơ sở",
+            "Viện",
+          ]}
+        />
+        <Select
+          title="Lĩnh vực"
+          value={field}
+          set={change(setField)}
+          values={[
+            "Tất cả lĩnh vực",
+            "Công nghệ",
+            "Kinh tế",
+            "Kỹ thuật",
+            "Kinh doanh",
+            "Sư phạm",
+            "Y",
+            "Dược",
+            "Luật",
+            "Tài chính",
+            "Ngoại ngữ",
+            "Nông nghiệp",
+            "Xây dựng",
+            "Nghệ thuật",
+            "Môi trường",
+            "AI",
+            "Thiết kế",
           ]}
         />
       </div>
-      <Schools
-        items={campuses.filter(
-          (c) =>
-            (city === cities[0] || city === c.city) &&
-            (field === "Tất cả ngành" || c.fields.includes(field)) &&
-            has(
-              [
-                c.name,
-                c.city,
-                c.fields,
-                ...clubs.filter((v) => v.campus.id === c.id).map((v) => v.name),
-              ].join(" "),
-              q,
-            ),
-        )}
-      />
+      <div className="between directory-summary">
+        <strong aria-live="polite">{found.length} cơ sở</strong>
+        <a href="/campus" className="link">
+          Xóa bộ lọc
+        </a>
+      </div>
+      <Schools items={found.slice(0, limit)} />
+      {found.length > limit && (
+        <button className="btn more-schools" onClick={() => more(limit + 24)}>
+          Xem thêm {Math.min(24, found.length - limit)} cơ sở
+        </button>
+      )}
+      <p className="catalog-note">
+        Danh mục tham khảo, có cả trường thành viên và phân hiệu. Bộ lọc lĩnh
+        vực dựa trên tên trường và chủ đề demo. Các hoạt động là giả lập, không
+        thể hiện quan hệ hợp tác với trường.{" "}
+        <a
+          className="link"
+          href="https://huongnghiep.hocmai.vn/ma-truong"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Tra cứu mã trường
+        </a>
+      </p>
     </>
   );
 }
-export function Hub({ id }: { id: string }) {
+export function Hub({ id: routeId }: { id: string }) {
+  const id = campusId(routeId);
   const { s, update, goStudent } = useApp(),
     c = campuses.find((c) => c.id === id);
   const [tab, set] = useState("Tổng quan"),
@@ -349,7 +416,10 @@ export function Hub({ id }: { id: string }) {
     );
   return (
     <>
-      <Head title={c.name} sub={c.city + " · " + c.fields}>
+      <Head
+        title={c.name}
+        sub={[c.city, c.code, c.fields].filter(Boolean).join(" · ")}
+      >
         <button
           className="btn primary"
           onClick={() =>
@@ -361,7 +431,22 @@ export function Hub({ id }: { id: string }) {
           {s.joined.includes(id) ? "Rời campus" : "Tham gia campus"}
         </button>
       </Head>
-      <Verified yes={c.verified || s.confirmed.includes(id)} />
+      <div className="stack">
+        {c.website && (
+          <a
+            className="link self-start"
+            href={c.website}
+            rel="noopener noreferrer"
+            target="_blank"
+          >
+            Website chính thức của trường
+          </a>
+        )}
+        <small>
+          Campus cộng đồng chưa được trường xác minh. CLB, mentor và hoạt động
+          trên Hustly Campus là dữ liệu giả lập.
+        </small>
+      </div>
       <div className="filters tabs">
         {["Tổng quan", "CLB", "Workshop", "Mentor", "Dự án"].map((t) => (
           <button
@@ -380,6 +465,14 @@ export function Hub({ id }: { id: string }) {
         {(all || tab === "CLB") && (
           <>
             <h2>Câu lạc bộ</h2>
+            {!clubs.some((v) => v.campus.id === id) && (
+              <Empty>
+                Chưa có CLB trong bản demo.{" "}
+                <a href="/partners" className="link">
+                  Đề xuất hoạt động tại trường
+                </a>
+              </Empty>
+            )}
             <div className="cards">
               {clubs
                 .filter((v) => v.campus.id === id)
@@ -400,13 +493,31 @@ export function Hub({ id }: { id: string }) {
         {(all || tab === "Workshop") && (
           <>
             <h2>Hoạt động tại trường</h2>
-            <Cards items={items} />
+            {items.length ? (
+              <Cards items={items} />
+            ) : (
+              <Empty>
+                Chưa có hoạt động tại trường.{" "}
+                <a className="link" href="/events">
+                  Tìm workshop liên trường
+                </a>
+              </Empty>
+            )}
           </>
         )}
         {(all || tab === "Mentor") && (
           <>
             <h2>Mentor</h2>
-            <People items={mentors.filter((m) => m.campus.id === id)} />
+            {mentors.some((m) => m.campus.id === id) ? (
+              <People items={mentors.filter((m) => m.campus.id === id)} />
+            ) : (
+              <Empty>
+                Chưa có mentor tại trường.{" "}
+                <a className="link" href="/mentors">
+                  Xem danh sách mentor
+                </a>
+              </Empty>
+            )}
           </>
         )}
         {(all || tab === "Dự án") && (

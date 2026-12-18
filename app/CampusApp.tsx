@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import {
   seed,
+  campusId,
   type State,
   roles,
   home,
@@ -142,7 +143,8 @@ function Shell({
           </div>
           <p>
             Hustly Campus · Đề xuất độc lập của đội Cá voi xanh, chưa phải tính
-            năng chính thức của HustlySpace. Dữ liệu giả lập.
+            năng chính thức của HustlySpace. Tên trường dùng để tra cứu. CLB,
+            mentor và hoạt động là dữ liệu giả lập.
           </p>
         </div>
       </footer>
@@ -304,6 +306,8 @@ export default function CampusApp() {
         data = seed();
         warn("Không đọc được dữ liệu cũ. Đã khởi tạo phiên mới.");
       }
+      if (data.profile) data.profile.campus = campusId(data.profile.campus);
+      data.joined = [...new Set(data.joined.map(campusId))];
       return data;
     }
     const d = read(),

@@ -26,6 +26,7 @@ import {
   teams,
 } from "@/lib/model";
 import { rank, options } from "@/lib/matching";
+import { CampusPicker } from "./CampusPicker";
 function schedule(e: Activity) {
   const stamp = (v: string) =>
     new Date(v).toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
@@ -53,7 +54,7 @@ export function Info({ event: e }: { event: Activity }) {
   return (
     <div className="stack info">
       <div className="meta">
-        {e.kind} · {e.level} ·{" "}
+        Demo · {e.kind} · {e.level} ·{" "}
         {e.price ? e.price.toLocaleString("vi-VN") + " đ" : "Miễn phí"}
       </div>
       <h1>{e.title}</h1>
@@ -296,19 +297,11 @@ export function Onboarding() {
           location.assign(safe);
         }}
       >
-        <label>
-          Trường của bạn
-          <select name="campus" defaultValue={p?.campus || ""} required>
-            <option value="" disabled>
-              Chọn campus
-            </option>
-            {campuses.map((c) => (
-              <option value={c.id} key={c.id}>
-                {c.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <CampusPicker
+          initial={
+            p?.campus || (safe.startsWith("/campus/") ? safe.split("/")[2] : "")
+          }
+        />
         <fieldset>
           <legend>Mục tiêu học tập</legend>
           <div className="row">

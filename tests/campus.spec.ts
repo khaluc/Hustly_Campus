@@ -13,7 +13,7 @@ async function role(p: Page, name: string) {
 const state = (p: Page) =>
   p.evaluate(() => JSON.parse(localStorage.getItem("hustly-campus-v1")!));
 async function onboarding(p: Page) {
-  await p.locator("select[name=campus]").selectOption("song-hong");
+  await p.locator("select[name=campus]").selectOption("hust");
   await p.getByRole("radio", { name: "AI", exact: true }).check();
   await p
     .locator("form button[type=submit], form button.primary")
@@ -124,7 +124,7 @@ test("hủy vé, hết chỗ, đóng, trang ngoài, bộ lọc và tìm kiếm",
   await p.getByLabel("Tìm hoạt động", { exact: true }).last().fill("xxxyyyzzz");
   await expect(p.locator(".empty")).toBeVisible();
   await p.goto("/");
-  await p.getByLabel("Tìm campus", { exact: true }).fill("song hong");
+  await p.getByLabel("Tìm campus", { exact: true }).fill("bach khoa ha noi");
   await button(p, "Tìm kiếm").click();
   await expect(p.locator(".cards a")).toHaveCount(1);
 });
@@ -171,7 +171,7 @@ test("responsive, keyboard and public routes", async ({ page: p }) => {
     for (const path of [
       "/",
       "/campus",
-      "/campus/song-hong",
+      "/campus/hust",
       "/events",
       "/events/hd-0",
       "/mentors",

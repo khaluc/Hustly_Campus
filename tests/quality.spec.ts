@@ -62,7 +62,7 @@ test("mobile studio, role privacy, ambassador and team decisions", async ({
     0,
   );
   await p.goto("/onboarding");
-  await p.locator("select[name=campus]").selectOption("song-hong");
+  await p.locator("select[name=campus]").selectOption("hust");
   await p.getByRole("radio", { name: "AI", exact: true }).check();
   await p.getByLabel("Ngành học").fill("Ngành thử nghiệm");
   await p.locator("form button.primary").click();
@@ -102,7 +102,7 @@ test("invalid shared data, expired activities, schedule conflicts and eligibilit
   const result = rank({
     profile: {
       goal: "AI",
-      campus: "song-hong",
+      campus: "hust",
       skills: "",
       major: "",
       time: "Buổi sáng",

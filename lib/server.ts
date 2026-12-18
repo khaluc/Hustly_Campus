@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { briefSchema, planSchema, fallback, clubs } from "./model";
+import { briefSchema, planSchema, fallback, organizers } from "./model";
 import { matchSchema, orderSchema, rank } from "./matching";
 type Env = { AI_API_KEY?: string; AI_MODEL?: string; AI_BASE_URL?: string };
 async function generate<T>(
@@ -82,7 +82,7 @@ export async function ai(req: Request, env: Env) {
     const result = await generate(
       env,
       planSchema,
-      { ...b, club: clubs.find((c) => c.id === b.organizerId)?.name },
+      { ...b, club: organizers.find((c) => c.id === b.organizerId)?.name },
       "Lập nội dung workshop theo brief. agenda là chuỗi nhiều dòng theo phút, đủ thời lượng. Giữ nguyên tên chủ đề ở title. Không bịa danh tính, đối tác, lịch, URL, giải thưởng hay tên cơ hội. Chỉ đề xuất loại hoạt động.",
     );
     return Response.json({

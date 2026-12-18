@@ -20,17 +20,19 @@ import {
   teams,
   mentors,
   student,
-  campuses,
+  organizers,
 } from "@/lib/model";
 import { navigate, useApp, Head, Empty, Share, toggle } from "./ui";
 import { Info } from "./Student";
 import { Proposal } from "./Explore";
+import { CampusPicker } from "./CampusPicker";
 export function Studio() {
   const { s, update } = useApp();
   const [initial] = useState(initialBrief);
   const draft = s.studio || { brief: initial },
     b = draft.brief,
     p = draft.plan;
+  const school = organizers.find((v) => v.id === b.organizerId)!.campus.id;
   const [preview, set] = useState(false),
     [busy, wait] = useState(false),
     [error, fail] = useState("");
@@ -126,17 +128,28 @@ export function Studio() {
           <fieldset disabled={busy} className="formgrid">
             {text("topic", "Chủ đề")}
             {text("goal", "Mục tiêu")}
+            <CampusPicker
+              initial={school}
+              onPick={(id) =>
+                change(
+                  "organizerId",
+                  organizers.find((v) => v.campus.id === id)!.id,
+                )
+              }
+            />
             <label>
-              Trường / CLB
+              Đơn vị tổ chức giả lập
               <select
                 value={b.organizerId}
                 onChange={(e) => change("organizerId", e.target.value)}
               >
-                {clubs.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} · {c.campus.name}
-                  </option>
-                ))}
+                {organizers
+                  .filter((c) => c.campus.id === school)
+                  .map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
               </select>
             </label>
             {text("audience", "Đối tượng")}
@@ -552,7 +565,11 @@ export function Management() {
         }{" "}
         sinh viên có minh chứng trong toàn bộ phiên demo.
       </p>
-      {[...campuses, ...clubs].map((v) => (
+      <a className="link" href="/campus">
+        Tra cứu trường và học viện
+      </a>
+      <h2>Quản lý CLB giả lập</h2>
+      {clubs.map((v) => (
         <div className="between panel" key={v.id}>
           {v.name}
           {v.verified ? (

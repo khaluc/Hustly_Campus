@@ -208,7 +208,15 @@ npm ci
 npm run dev
 ```
 
-Mở [trang chủ trên máy](http://localhost:3000). Không cần tài khoản, cơ sở dữ liệu hay khóa để chạy kịch bản. Dữ liệu giả lập khởi tạo theo ngày mở lần đầu, gồm 4 campus, 6 CLB, 10 hoạt động trong đó có một danh mục ngoài, 6 mentor, 3 đội. Các ngày hiển thị theo GMT+7. Khi muốn làm mới lịch, chọn **Chuyển vai demo → Đặt lại demo → Xác nhận đặt lại**. Thao tác này chỉ đặt lại khóa `hustly-campus-v1` của ứng dụng trên trình duyệt hiện tại.
+Mở [trang chủ trên máy](http://localhost:3000). Không cần tài khoản, cơ sở dữ liệu hay khóa để chạy kịch bản. Dữ liệu giả lập khởi tạo theo ngày mở lần đầu, gồm 6 CLB, 10 hoạt động trong đó có một danh mục ngoài, 6 mentor, 3 đội. Các ngày hiển thị theo GMT+7. Khi muốn làm mới lịch, chọn **Chuyển vai demo → Đặt lại demo → Xác nhận đặt lại**. Thao tác này chỉ đặt lại khóa `hustly-campus-v1` của ứng dụng trên trình duyệt hiện tại.
+
+### Danh mục đại học và học viện Việt Nam
+
+Mở [Danh mục campus](http://localhost:3000/campus) hoặc chọn **Campus nổi bật → Xem tất cả**. Bản ngày 18/12/2026 có 343 mục ở 31 tỉnh, thành, trong đó có 46 phân hiệu, phân viện hoặc cơ sở. Danh mục bao gồm cả đại học vùng, đại học quốc gia, trường thành viên và học viện chuyên ngành. Tổng số mục không phải số trường độc lập. Chưa xác nhận đủ toàn quốc vì khi đối chiếu, [cổng tuyển sinh của Bộ GD&ĐT](https://tuyensinh.moet.gov.vn/ts/thong-tin) trả về HTTP 404 khi tải trực tiếp.
+
+- Các màn hình tìm trường, hồ sơ sinh viên và tạo workshop cùng dùng `lib/campuses.json`. Có thể tìm bằng tiếng Việt có dấu hoặc không dấu, tên viết tắt, mã hoặc địa phương. Ví dụ, thử “bach khoa”, “PTIT” hoặc “TPHCM”. Liên kết của bốn campus giả lập cũ vẫn mở được.
+- Tên và địa phương tham khảo [HOCMAI](https://huongnghiep.hocmai.vn/ma-truong), [VietJack](https://www.vietjack.com/thong-tin-tuyen-sinh/ma-truong-dai-hoc.jsp) và các trang công khai của trường. Một số thay đổi được đối chiếu với [thông tin sắp xếp các trường CAND](https://xaydungchinhsach.chinhphu.vn/sap-xep-sap-nhap-to-chuc-lai-cac-hoc-vien-truong-cong-an-nhan-dan-119260918164802543.htm), [Bộ Tư pháp](https://moj.gov.vn/portal/danh-ba/danh-ba-dien-thoai/hoc-vien-tu-phap-fc9c.html) và [Học viện ACST](https://www.acst.edu.vn/contact).
+- Danh mục tĩnh phục vụ tìm kiếm. Mã cũ và tên viết tắt hỗ trợ tra cứu, cần kiểm tra thông báo chính thức của trường trước khi dùng để tuyển sinh. Lĩnh vực lọc theo tên và chủ đề minh họa. Tất cả CLB, nhóm tổ chức, workshop, xác minh và số liệu hoạt động đều giả lập. Việc xuất hiện trong danh mục không hàm ý trường là đối tác HustlySpace.
 
 ### Cấu hình AI
 

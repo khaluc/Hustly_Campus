@@ -1,34 +1,25 @@
 import { z } from "zod";
-export const campuses = [
-  {
-    id: "song-hong",
-    name: "Đại học Sông Hồng",
-    city: "Hà Nội",
-    fields: "Công nghệ · AI · Dữ liệu",
-    verified: true,
-  },
-  {
-    id: "dong-hai",
-    name: "Đại học Đông Hải",
-    city: "Đà Nẵng",
-    fields: "Thiết kế · Sản phẩm",
-    verified: true,
-  },
-  {
-    id: "nam-viet",
-    name: "Đại học Nam Việt",
-    city: "TP. Hồ Chí Minh",
-    fields: "Kinh doanh · Công nghệ",
-    verified: true,
-  },
-  {
-    id: "phu-sa",
-    name: "Học viện Phù Sa",
-    city: "Cần Thơ",
-    fields: "Môi trường · AI",
-    verified: false,
-  },
-];
+import universities from "./campuses.json";
+
+const formerIds = new Map([
+  ["song-hong", "hust"],
+  ["dong-hai", "ud"],
+  ["nam-viet", "ueh"],
+  ["phu-sa", "ctu"],
+]);
+export const campusId = (id: string) => formerIds.get(id) ?? id;
+
+export const campuses = universities.map((c) => ({
+  ...c,
+  fields: c.fields ?? "",
+  type: /[Pp]hân (hiệu|viện)|cơ sở/.test(c.name)
+    ? "Phân hiệu / Cơ sở"
+    : /^(Học viện|Nhạc viện)/.test(c.name)
+      ? "Học viện"
+      : /^Viện /.test(c.name)
+        ? "Viện"
+        : "Đại học",
+}));
 export const clubs = [
   "CLB AI Lab",
   "CLB Design Hub",
@@ -42,6 +33,18 @@ export const clubs = [
   campus: campuses[i % 4],
   verified: i !== 3 && i !== 5,
 }));
+// A student can propose a workshop even where no demo club exists.
+export const organizers = [
+  ...clubs,
+  ...campuses
+    .filter((c) => !clubs.some((v) => v.campus.id === c.id))
+    .map((campus) => ({
+      id: "group-" + campus.id,
+      campus,
+      name: "Nhóm sinh viên demo",
+      verified: false,
+    })),
+];
 export const goals = [
   "AI",
   "Thiết kế",
@@ -122,7 +125,7 @@ export const briefSchema = z.object({
   goal: short,
   audience: short,
   level: z.enum(["Nhập môn", "Trung cấp", "Nâng cao"]),
-  organizerId: z.string().refine((v) => clubs.some((c) => c.id === v)),
+  organizerId: z.string().refine((v) => organizers.some((c) => c.id === v)),
   format: z.enum(["Trực tiếp", "Trực tuyến"]),
   location: short,
   duration: z.number().int().min(30).max(480),
@@ -338,7 +341,7 @@ export function catalog() {
   });
 }
 export const clubOf = (e: Activity) =>
-  clubs.find((c) => c.id === e.organizerId)!;
+  organizers.find((c) => c.id === e.organizerId)!;
 export type Log = {
   id: string;
   timestamp: number;

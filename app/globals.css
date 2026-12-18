@@ -401,6 +401,41 @@ nav a.active:after {
 .landing > section.featured-campuses:not(.hero) {
   margin-top: 0;
 }
+.campus-picker {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-column: 1/-1;
+  gap: 12px;
+}
+.campus-picker small {
+  grid-column: 1/-1;
+}
+.directory-summary {
+  margin: 0 0 20px;
+}
+.school-card h3 {
+  letter-spacing: -0.02em;
+}
+.schools .school-card .between {
+  font-size: 14px;
+}
+.school-card .mint {
+  font-weight: 600;
+  gap: 8px;
+}
+.more-schools {
+  margin: 32px auto 0;
+}
+.catalog-note {
+  font-size: 14px;
+  margin-top: 32px;
+  max-width: 86ch;
+}
+@media (max-width: 700px) {
+  .campus-picker {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 .sec-title {
   margin-bottom: 24px;
 }
@@ -1261,6 +1296,20 @@ th {
   }
   .spaced {
     gap: 24px;
+  }
+}
+@media (min-width: 571px) and (max-width: 900px) {
+  .campus-filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .campus-filters input {
+    grid-column: 1 / -1;
+  }
+  .campus-filters select {
+    min-width: 0;
+    width: 100%;
+    font-size: 14px;
   }
 }
 @media (max-width: 570px) {
