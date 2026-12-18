@@ -20,13 +20,12 @@ import {
   log,
   mentors,
   campuses,
-  goals,
-  times,
-  profileSchema,
+  learningSchema,
   teams,
 } from "@/lib/model";
 import { rank, options } from "@/lib/matching";
-import { CampusPicker } from "./CampusPicker";
+import { Identity } from "./Profile";
+import { HackProgress } from "./Hack";
 function schedule(e: Activity) {
   const stamp = (v: string) =>
     new Date(v).toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
@@ -250,143 +249,42 @@ export function Detail({ id }: { id: string }) {
     </>
   );
 }
-export function Onboarding() {
-  const { s, update } = useApp(),
-    p = s.profile;
-  const next = new URLSearchParams(location.search).get("next") || "/me";
-  const safe =
-    /^\/(events|campus|mentors|teams|me)(\/[a-z0-9-]+)?(\?ref=\w+)?$/.test(next)
-      ? next
-      : "/me";
-  if (s.role !== "student" && p)
-    return (
-      <div className="narrow stack">
-        <h2>Hồ sơ sinh viên</h2>
-        <p>Chuyển sang vai sinh viên để xem và chỉnh sửa hồ sơ demo.</p>
-        <button
-          className="btn primary"
-          onClick={() => {
-            update((d) => {
-              d.role = "student";
-            });
-          }}
-        >
-          Chuyển sang sinh viên
-        </button>
-      </div>
-    );
-  return (
-    <div className="narrow">
-      <Head
-        title={p ? "Cập nhật hồ sơ" : "Bắt đầu hành trình"}
-        sub="Hồ sơ sinh viên giả lập · Không nhập dữ liệu cá nhân."
-      />
-      <form
-        className="panel stack"
-        onSubmit={(ev) => {
-          ev.preventDefault();
-          const profile = profileSchema.parse(
-            Object.fromEntries(new FormData(ev.currentTarget)),
-          );
-          update((d) => {
-            d.profile = profile;
-            d.role = "student";
-            if (!d.joined.includes(profile.campus))
-              d.joined.push(profile.campus);
-          });
-          location.assign(safe);
-        }}
-      >
-        <CampusPicker
-          initial={
-            p?.campus || (safe.startsWith("/campus/") ? safe.split("/")[2] : "")
-          }
-        />
-        <fieldset>
-          <legend>Mục tiêu học tập</legend>
-          <div className="row">
-            {goals.map((g) => (
-              <label className="choice" key={g}>
-                <input
-                  type="radio"
-                  required
-                  name="goal"
-                  value={g}
-                  defaultChecked={p?.goal === g}
-                />
-                {g}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <label>
-          Ngành học (tùy chọn)
-          <input
-            maxLength={80}
-            name="major"
-            defaultValue={p?.major}
-            placeholder="Ví dụ, Khoa học máy tính"
-          />
-        </label>
-        <label>
-          Kỹ năng (tùy chọn)
-          <input
-            maxLength={100}
-            name="skills"
-            defaultValue={p?.skills}
-            placeholder="Python, Figma…"
-          />
-        </label>
-        <label>
-          Lịch rảnh
-          <select name="time" defaultValue={p?.time}>
-            {times.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </label>
-        <small>
-          Thông tin học tập có thể được gửi đến dịch vụ AI để xếp hạng gợi ý khi
-          máy chủ đã cấu hình khóa.
-        </small>
-        <button className="btn primary">
-          {safe.startsWith("/events/")
-            ? "Lưu và quay lại đăng ký"
-            : "Lưu hồ sơ"}
-        </button>
-      </form>
-    </div>
-  );
-}
 function Recommendations() {
   const { s, update } = useApp();
   const [result, set] = useState<{
     items: ReturnType<typeof rank>;
     mode: string;
   }>();
+  const payload = JSON.stringify({
+    profile: learningSchema.parse(s.profile!),
+    items: options(s),
+  });
   useEffect(() => {
     let active = true;
-    const input = { profile: s.profile!, items: options(s) };
+    const input = JSON.parse(payload) as Parameters<typeof rank>[0];
     const fallback = () => ({
       items: rank(input).slice(0, 3),
       mode: "Chế độ mô phỏng",
     });
     set(undefined);
-    fetch("/api/ai/recommendations", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(input),
-      signal: AbortSignal.timeout(47000),
-    })
-      .then((r) => (r.ok ? r.json() : fallback()))
-      .catch(fallback)
-      .then((data) => {
-        if (active) set(data);
-      });
+    const timer = window.setTimeout(() => {
+      fetch("/api/ai/recommendations", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: payload,
+        signal: AbortSignal.timeout(47000),
+      })
+        .then((r) => (r.ok ? r.json() : fallback()))
+        .catch(fallback)
+        .then((data) => {
+          if (active) set(data);
+        });
+    }, 75);
     return () => {
+      window.clearTimeout(timer);
       active = false;
     };
-  }, [s]);
+  }, [payload]);
   return (
     <div className="stack">
       <h2>Bước tiếp theo của bạn</h2>
@@ -452,24 +350,10 @@ export function Me() {
   const { s, update } = useApp(),
     p = s.profile!;
   const regs = s.registrations.filter((r) => r.userId === student);
-  const progress = Object.values(p).filter(Boolean).length * 20;
   return (
-    <div className="stack spaced">
-      <Head
-        title="Hồ sơ sinh viên"
-        sub={
-          campuses.find((c) => c.id === p.campus)?.name +
-          " · Mục tiêu " +
-          p.goal +
-          " · Hồ sơ hoàn thiện " +
-          progress +
-          "%"
-        }
-      >
-        <a className="btn" href="/onboarding">
-          Sửa hồ sơ
-        </a>
-      </Head>
+    <div className="stack spaced profile-page">
+      <Identity p={p} />
+      <HackProgress />
       <h2>Lịch & minh chứng</h2>
       {!regs.length && (
         <Empty>

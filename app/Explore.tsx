@@ -36,6 +36,7 @@ import {
   toggle,
   Modal,
 } from "./ui";
+import { CompetitionBanner, Ideas } from "./Hack";
 import { Hat, HatDivider } from "./Art";
 import { findCampuses, locations, matchesField } from "../lib/directory";
 const cities = ["Tất cả khu vực", ...locations];
@@ -147,6 +148,7 @@ export function Landing() {
         <Hat />
       </section>
       <SearchBar />
+      <CompetitionBanner />
       <section className="upcoming">
         <SectionTitle title="Sắp diễn ra" href="/events">
           {size > 1 && (
@@ -210,7 +212,7 @@ export function Landing() {
       </section>
       <section>
         <SectionTitle title="Gặp gỡ mentor" href="/mentors" />
-        <People items={mentors.slice(0, 3)} />
+        <People items={mentors} compact />
       </section>
       <section className="story">
         <div>
@@ -576,6 +578,7 @@ export function Events() {
         title="Workshop & cơ hội"
         sub="Hoạt động giả lập và nguồn ngoài. Giờ Việt Nam (GMT+7)."
       />
+      <CompetitionBanner />
       <div className="filters">
         <input
           aria-label="Tìm hoạt động"
@@ -650,29 +653,67 @@ function Request({ id }: { id: string }) {
     </button>
   );
 }
-function People({ items }: { items: typeof mentors }) {
+function People({
+  items,
+  compact = false,
+}: {
+  items: typeof mentors;
+  compact?: boolean;
+}) {
   return items.length ? (
-    <div className="cards">
-      {items.map((m) => (
-        <article key={m.id} className="panel stack" id={m.id}>
-          <div className="row">
-            <div className="avatar">{m.name.split(" ").map((v) => v[0])}</div>
-            <div>
-              <h3>{m.name}</h3>
-              <Verified yes={m.verified} />
-            </div>
-          </div>
-          <p>
-            {m.topic} · {m.skill}
-          </p>
-          <small className="row">
-            <CalendarDays size={17} />
-            {m.day} · {m.time}
-          </small>
-          <Request id={m.id} />
-        </article>
-      ))}
-    </div>
+    <>
+      <div className="mentor-grid">
+        {items.map((m) => {
+          const i = mentors.indexOf(m);
+          const title = [
+            "Kỹ sư AI",
+            "Nhà nghiên cứu UX",
+            "Quản lý sản phẩm",
+            "Kỹ sư phần mềm",
+            "Cố vấn phát triển bền vững",
+            "Chuyên viên dữ liệu",
+          ][i];
+          const bio = (
+            <>
+              <span
+                className="portrait"
+                aria-hidden="true"
+                style={{
+                  backgroundPosition:
+                    (i % 3) * 50 + "% " + (i < 3 ? 0 : 100) + "%",
+                }}
+              />
+              <span className="mentor-bio">
+                <strong>{m.name}</strong>
+                <b>{title}</b>
+                <span>{m.skill}</span>
+              </span>
+            </>
+          );
+          return compact ? (
+            <a key={m.id} className="mentor-tile" href={"/mentors#" + m.id}>
+              {bio}
+            </a>
+          ) : (
+            <article className="mentor-detail" key={m.id} id={m.id}>
+              <div className="mentor-tile">{bio}</div>
+              <div className="mentor-foot">
+                <small className="row">
+                  <CalendarDays size={16} />
+                  {m.day} · {m.time}
+                </small>
+                <Verified yes={m.verified} />
+                <Request id={m.id} />
+              </div>
+            </article>
+          );
+        })}
+      </div>
+      <small className="mentor-disclaimer">
+        Hồ sơ và ảnh minh họa cho phiên demo. Các mentor này không thuộc danh
+        sách giám khảo chính thức của HACK@HUSTLY.
+      </small>
+    </>
   ) : (
     <Empty />
   );
@@ -711,6 +752,8 @@ export function Directory({ team }: { team: boolean }) {
             : "Chọn người hướng dẫn có chuyên môn và lịch phù hợp."
         }
       />
+      {team && <Ideas />}
+      {team && <h2 id="tim-doi">Đội đang tìm thành viên</h2>}
       <div className="filters">
         <Select
           title="Chuyên môn"

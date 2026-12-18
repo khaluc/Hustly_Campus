@@ -176,6 +176,7 @@ test("responsive, keyboard and public routes", async ({ page: p }) => {
       "/events/hd-0",
       "/mentors",
       "/teams",
+      "/hack",
       "/onboarding",
       "/partners",
     ]) {

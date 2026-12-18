@@ -26,7 +26,9 @@ import {
 } from "@/lib/model";
 import { navigate, Context, Modal, useApp, type Update, Empty } from "./ui";
 import { Landing, Campus, Events, Directory, Hub, Partners } from "./Explore";
-import { Detail, Onboarding, Me } from "./Student";
+import { Detail, Me } from "./Student";
+import { Onboarding, Avatar } from "./Profile";
+import { Hack, Notices } from "./Hack";
 import { Organizer, Studio, Ambassador, Management } from "./Organizer";
 import { fromLink } from "@/lib/share";
 import { Logo } from "./Art";
@@ -35,6 +37,7 @@ const nav = [
   ["/", "Khám phá"],
   ["/campus", "Campus"],
   ["/events", "Workshop"],
+  ["/hack", "Cuộc thi"],
   ["/mentors", "Mentor"],
   ["/teams", "Dự án"],
 ];
@@ -94,7 +97,11 @@ function Shell({
                   <Bell size={20} />
                 </button>
                 <button className="btn role" onClick={role}>
-                  <span className="avatar sm">{roles[s.role][0]}</span>
+                  {s.role === "student" && s.profile ? (
+                    <Avatar id={s.profile.avatar} name={s.profile.nickname} />
+                  ) : (
+                    <span className="avatar sm">{roles[s.role][0]}</span>
+                  )}
                   {roles[s.role]}
                   <ChevronDown size={16} />
                 </button>
@@ -144,7 +151,8 @@ function Shell({
           <p>
             Hustly Campus · Đề xuất độc lập của đội Cá voi xanh, chưa phải tính
             năng chính thức của HustlySpace. Tên trường dùng để tra cứu. CLB,
-            mentor và hoạt động là dữ liệu giả lập.
+            mentor và hoạt động nội bộ là dữ liệu giả lập. Lịch HACK@HUSTLY theo
+            thông báo công khai của BTC.
           </p>
         </div>
       </footer>
@@ -154,7 +162,7 @@ function Shell({
             (I, i) => (
               <a
                 key={i}
-                href={i === 4 ? home[s.role] : nav[i === 3 ? 4 : i][0]}
+                href={i === 4 ? home[s.role] : nav[i === 3 ? 5 : i][0]}
               >
                 <I size={19} />
                 {["Khám phá", "Campus", "Hoạt động", "Dự án", "Cá nhân"][i]}
@@ -187,20 +195,19 @@ function Shell({
       )}
       {notes && (
         <Modal title="Thông báo demo" close={() => show(false)}>
-          {s.role === "student" && Object.keys(s.requests).length ? (
-            Object.entries(s.requests).map(([k, v]) => (
-              <a
-                className="link"
-                key={k}
-                href={k.startsWith("team") ? "/teams" : "/mentors"}
-              >
-                {k.startsWith("team") ? "Yêu cầu vào đội" : "Yêu cầu cố vấn"} ·{" "}
-                {v}
-              </a>
-            ))
-          ) : (
-            <Empty>Chưa có thông báo mới.</Empty>
-          )}
+          {s.role === "student" && <Notices />}
+          {s.role === "student" && Object.keys(s.requests).length
+            ? Object.entries(s.requests).map(([k, v]) => (
+                <a
+                  className="link"
+                  key={k}
+                  href={k.startsWith("team") ? "/teams" : "/mentors"}
+                >
+                  {k.startsWith("team") ? "Yêu cầu vào đội" : "Yêu cầu cố vấn"}{" "}
+                  · {v}
+                </a>
+              ))
+            : s.role !== "student" && <Empty>Chưa có thông báo mới.</Empty>}
         </Modal>
       )}
     </>
@@ -235,6 +242,8 @@ function Screen({ path }: { path: string }) {
         <Campus />
       ) : path.startsWith("/campus/") ? (
         <Hub id={id} />
+      ) : path === "/hack" ? (
+        <Hack />
       ) : path === "/events" ? (
         <Events />
       ) : path.startsWith("/events/") ? (

@@ -158,12 +158,35 @@ export const labels: Record<keyof Plan, string> = {
   promo: "Nội dung truyền thông",
   next: "Cơ hội tiếp theo",
 };
-export const profileSchema = z.object({
+export const learningSchema = z.object({
   campus: z.string().max(60),
   goal: z.enum(goals as [string, ...string[]]),
   major: z.string().max(80),
-  skills: z.string().max(100),
+  skills: z.string().max(240),
   time: z.enum(times as [string, ...string[]]),
+});
+export const profileSchema = learningSchema.extend({
+  customSchool: z.string().trim().min(1).max(130).optional(),
+  nickname: z.string().trim().min(1).max(60).optional(),
+  telegram: z
+    .string()
+    .max(33)
+    .regex(/^(@[a-zA-Z0-9_]{5,32})?$/)
+    .optional(),
+  github: z
+    .string()
+    .regex(/^(https:\/\/github\.com\/[A-Za-z0-9-]{1,39}\/?)?$/)
+    .optional(),
+  year: z.string().max(30).optional(),
+  position: z.string().max(60).optional(),
+  bio: z.string().max(380).optional(),
+  track: z.string().max(60).optional(),
+  looking: z.boolean().optional(),
+  avatar: z
+    .string()
+    .max(125000)
+    .regex(/^(auto|pixel-\d{1,2}|data:image\/webp;base64,[A-Za-z0-9+/=]+)$/)
+    .optional(),
 });
 export type Profile = z.infer<typeof profileSchema>;
 export function future(days: number, hr = 19) {
@@ -373,6 +396,12 @@ export type State = {
   session: string;
   role: Role;
   profile?: Profile;
+  competition?: {
+    idea?: string;
+    folder?: string;
+    demo?: string;
+    read?: string[];
+  };
   events: Activity[];
   registrations: Registration[];
   logs: Log[];

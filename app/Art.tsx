@@ -132,7 +132,7 @@ export function Hat() {
     <svg className="hat" viewBox="0 0 610 435" aria-hidden="true">
       <defs>
         <radialGradient id="aura">
-          <stop stopColor="#d59221" stopOpacity=".32" />
+          <stop stopColor="#d59221" stopOpacity=".16" />
           <stop offset="1" stopColor="#e3a03e" stopOpacity="0" />
         </radialGradient>
         <linearGradient id="leaf">
@@ -235,7 +235,7 @@ export function Hat() {
         [89, 157],
         [541, 301],
       ].map(([x, y], i) => (
-        <g key={x} fill={i % 3 ? "#08786b" : "#c76c10"}>
+        <g key={x} fill={i % 3 ? "#66e2c5" : "#ffb64e"}>
           <circle cx={x} cy={y} r="6" opacity=".64" filter="url(#light)" />
           <circle cx={x} cy={y} r={i % 3 ? 2.5 : 3} />
         </g>
@@ -369,18 +369,18 @@ export function Hat() {
             y="-23"
             width="46"
             height="46"
-            fill="#fffbed"
-            stroke="#b28a3c"
+            fill="#16171a"
+            stroke="#8e7038"
             strokeWidth="1.4"
           />
-          <I x="-11" y="-11" size={22} color="#006354" strokeWidth={1.65} />
+          <I x="-11" y="-11" size={22} color="#82e1c9" strokeWidth={1.65} />
           <text
             y="45"
             textAnchor="middle"
             fontSize="14"
             fontWeight="500"
-            fill="#22372e"
-            stroke="#ffefb8"
+            fill="#faf8f4"
+            stroke="#0b0b0d"
             strokeWidth="5"
             paintOrder="stroke"
           >

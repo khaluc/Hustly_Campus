@@ -218,6 +218,16 @@ Mở [Danh mục campus](http://localhost:3000/campus) hoặc chọn **Campus n�
 - Tên và địa phương tham khảo [HOCMAI](https://huongnghiep.hocmai.vn/ma-truong), [VietJack](https://www.vietjack.com/thong-tin-tuyen-sinh/ma-truong-dai-hoc.jsp) và các trang công khai của trường. Một số thay đổi được đối chiếu với [thông tin sắp xếp các trường CAND](https://xaydungchinhsach.chinhphu.vn/sap-xep-sap-nhap-to-chuc-lai-cac-hoc-vien-truong-cong-an-nhan-dan-119260918164802543.htm), [Bộ Tư pháp](https://moj.gov.vn/portal/danh-ba/danh-ba-dien-thoai/hoc-vien-tu-phap-fc9c.html) và [Học viện ACST](https://www.acst.edu.vn/contact).
 - Danh mục tĩnh phục vụ tìm kiếm. Mã cũ và tên viết tắt hỗ trợ tra cứu, cần kiểm tra thông báo chính thức của trường trước khi dùng để tuyển sinh. Lĩnh vực lọc theo tên và chủ đề minh họa. Tất cả CLB, nhóm tổ chức, workshop, xác minh và số liệu hoạt động đều giả lập. Việc xuất hiện trong danh mục không hàm ý trường là đối tác HustlySpace.
 
+### Hồ sơ sinh viên và HACK@HUSTLY 2026
+
+Giao diện hiện dùng nền đen than, chữ sáng, nút đỏ, điểm nhấn xanh ngọc và nón lá vàng. Tông màu và khung vuông theo yêu cầu giao diện mới. Hình minh họa sáu mentor trong `public/mentor-grid.webp` được tạo bằng AI, tên và vai trò giả lập. Đây không phải danh sách giám khảo của BTC.
+
+- Mở [Cuộc thi](http://localhost:3000/hack), chọn Enhance, Expand hoặc Pivot. Bấm **Xem ý tưởng → Lưu vào hồ sơ**. Các ý tưởng và độ khó là gợi ý của prototype. Ba hướng dự thi lấy từ [booklet của BTC](https://drive.google.com/file/d/1c0gS0M9x1d6NrGTUlyJoeAMXlENXf0Ih/view?usp=sharing).
+- Mở [Tạo hồ sơ](http://localhost:3000/onboarding) hoặc chọn **Sinh viên → Hồ sơ của tôi → Sửa hồ sơ**. Có thể chọn avatar pixel, tên viết tắt hoặc ảnh JPG, PNG, WebP tối đa 5 MB. Ảnh được cắt vuông 256 px trong trình duyệt. Chọn tối đa 8 kỹ năng và bật tìm đội nếu muốn. Khi thiếu tên trường, chọn **Trường khác**. Tên nhập tay chỉ lưu trong hồ sơ.
+- Chỉ dùng dữ liệu thử nghiệm. Ảnh, tên hiển thị, Telegram, GitHub, phần giới thiệu và liên kết bài thi lưu trong localStorage, không gửi sang model. Gói hồ sơ gợi ý chỉ gồm mã cơ sở, mục tiêu, ngành, kỹ năng và lịch rảnh. Tránh dùng thiết bị chung vì chuyển vai demo không phải xác thực.
+- Trong [Hồ sơ](http://localhost:3000/me), mở tin để đánh dấu đã đọc, xem đội, lưu liên kết Drive và prototype, tự đánh dấu năm việc chuẩn bị bài nộp. Tiến độ tự khai độc lập với xác nhận của BTC. Danh sách tin tóm tắt từ thông báo và tài liệu công khai, không đồng bộ trực tiếp.
+- Đối chiếu [trang cuộc thi](https://www.hustlyspace.com/c/6Egf9ne6yu) và [thông báo BTC](https://www.hustlyspace.com/competition/1bc0393a-5b01-4608-9a4d-13d2ec9d479e/pool) ngày 18/12/2026. Phần mô tả vòng thi có nhắc pitch deck, checklist trong Campus theo booklet cuối ở trang 5–6. Nộp thật qua tài khoản dự thi trên HustlySpace. Bản preview riêng tư yêu cầu đăng nhập chủ sở hữu, nên cần kiểm tra quyền truy cập trước khi cung cấp cho giám khảo.
+
 ### Cấu hình AI
 
 Nếu chưa có `.env`, có thể sao chép `.env.example` thành `.env`. Giữ nguyên tệp hiện có nếu đã cấu hình. Điền khóa riêng vào `AI_API_KEY` trên máy chủ rồi khởi động lại Next.js. Mẫu dùng `AI_BASE_URL=https://api.fableaiapi.com/v1` và `AI_MODEL=claude-haiku-4-5-20251001`. Có thể thay bằng nhà cung cấp tương thích OpenAI Chat Completions. Không thêm tiền tố `NEXT_PUBLIC_` cho khóa và không ghi khóa thật vào tệp mẫu.
@@ -249,7 +259,7 @@ npm test
 npm start
 ```
 
-Playwright tự mở bản production trên cổng 3177 với AI mô phỏng để tránh gọi model tính phí trong kiểm thử. Thư mục `qa/` chứa ảnh chụp trang chủ ở 1440, 1280, 768, 390 và 360 px cùng các màn hình nội bộ trên điện thoại. Test gồm giải mã ảnh QR thực, mở ở ngữ cảnh trình duyệt khác, xác minh số liệu, kiểm tra phản hồi AI lỗi và timeout giả lập, cùng kiểm tra độ tương phản tự động bằng axe trên bốn trang. Kiểm tra tự động chưa bao phủ toàn bộ WCAG.
+Playwright tự mở bản production trên cổng 3177 với AI mô phỏng để tránh gọi model tính phí trong kiểm thử. Thư mục `qa/` chứa ảnh chụp trang chủ ở 1440, 1280, 768, 390 và 360 px cùng các màn hình nội bộ trên điện thoại. Test gồm giải mã ảnh QR thực, mở ở ngữ cảnh trình duyệt khác, xác minh số liệu, kiểm tra phản hồi AI lỗi và timeout giả lập, cùng kiểm tra độ tương phản tự động bằng axe trên sáu trang. Kiểm tra tự động chưa bao phủ toàn bộ WCAG.
 
 Bản preview riêng tư trên Sites dùng cùng React, CSS và hai hàm xử lý API, đóng gói thành Cloudflare Worker bằng `npm run preview:build`. Chạy `node scripts/serve-preview.mjs` để kiểm tra trên cổng 3181 và đặt `TEST_URL=http://127.0.0.1:3181` khi chạy Playwright với Worker. Không đóng gói khóa máy cá nhân. Worker chưa được cấu hình khóa sẽ chạy mô phỏng.
 

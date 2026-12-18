@@ -117,7 +117,14 @@ test("invalid shared data, expired activities, schedule conflicts and eligibilit
   expect(result.map((v) => v.id)).toEqual(["a"]);
 });
 test("automated WCAG contrast checks", async ({ page: p }) => {
-  for (const path of ["/", "/events", "/onboarding", "/events/hd-0"]) {
+  for (const path of [
+    "/",
+    "/events",
+    "/onboarding",
+    "/events/hd-0",
+    "/hack",
+    "/mentors",
+  ]) {
     await p.goto(path);
     await p.locator("main").waitFor();
     const result = await new AxeBuilder({ page: p })

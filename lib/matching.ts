@@ -1,6 +1,6 @@
 import { z } from "zod";
 import {
-  profileSchema,
+  learningSchema,
   mentors,
   teams,
   has,
@@ -18,7 +18,7 @@ const candidate = z.object({
   deadline: z.number().nullable(),
 });
 export const matchSchema = z.object({
-  profile: profileSchema,
+  profile: learningSchema,
   items: z.array(candidate).max(150),
 });
 export type Match = z.infer<typeof matchSchema>;
