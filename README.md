@@ -210,6 +210,25 @@ npm run dev
 
 Mở [trang chủ trên máy](http://localhost:3000). Không cần tài khoản, cơ sở dữ liệu hay khóa để chạy kịch bản. Dữ liệu giả lập khởi tạo theo ngày mở lần đầu, gồm 6 CLB, 10 hoạt động trong đó có một danh mục ngoài, 6 mentor, 3 đội. Các ngày hiển thị theo GMT+7. Khi muốn làm mới lịch, chọn **Chuyển vai demo → Đặt lại demo → Xác nhận đặt lại**. Thao tác này chỉ đặt lại khóa `hustly-campus-v1` của ứng dụng trên trình duyệt hiện tại.
 
+### Demo nhanh cho hai vai
+
+Mở [Vào demo](http://localhost:3000/?demo=1) hoặc chọn **Chuyển vai demo** từ menu tài khoản. Các vai phụ và thao tác đặt lại nằm trong **Vai khác và đặt lại demo**.
+
+**Ban tổ chức**
+
+1. Chọn **Workshop** hoặc **Cuộc thi**, chọn tỉnh thành và nhập ý tưởng. Thử “Workshop AI cho 80 sinh viên tại TP.HCM, thực hành chatbot trong 2 giờ”. Chọn **Tạo kế hoạch và poster**.
+2. Xem lịch đăng ký, chương trình chi tiết, đầu mối trường và CLB, thư mời mẫu, dự toán, gói tài trợ và hậu cần. Cuộc thi có thêm thể lệ, sản phẩm cần nộp, tiêu chí chấm và giám khảo. Khi chưa chỉ định, lịch mẫu chọn thứ Bảy sau ít nhất hai tuần cho workshop hoặc bốn tuần cho cuộc thi. Ngày công bố là đề xuất. Đăng ký thực sự mở khi BTC công bố và đóng theo hạn đã duyệt.
+3. Dùng **Sửa thời gian và địa điểm** để điều chỉnh trước khi duyệt. Với thay đổi lớn như thời lượng hoặc chủ đề, tạo lại nội dung để đồng bộ lịch trình. Tải kế hoạch TXT hoặc poster PNG 1080 × 1440. Trình duyệt dàn chữ trực tiếp từ thông tin sự kiện với Barlow Condensed và minh họa khuôn viên do AI tạo sẵn trong `public/workshop-hall.webp`. Ảnh minh họa dùng chung, không phải ảnh địa điểm đã đặt.
+4. Xem trước và duyệt. Sau khi công bố, mở **Kế hoạch nội bộ và poster** để tải lại. Chỉ chia sẻ thông tin công khai. Không tự gửi thư hay đặt chỗ.
+
+Gợi ý trường xếp theo địa phương và lĩnh vực trong danh mục. Các đầu mối công khai đã đối chiếu gồm [CS-UIT AI Club](https://aiclub.uit.edu.vn/), [Phòng CTSV UIT](https://ctsv.uit.edu.vn/bai-viet/lien-he), [danh sách CLB UEH](https://hotro.ueh.edu.vn/bai-viet/q-a-hoat-dong-doan-hoi-dhcq-11850), [Khoa Mỹ thuật công nghiệp TDTU](https://ifa.tdtu.edu.vn/), [CLB Truyền thông TDTU](https://student.tdtu.edu.vn/clb-doi-nhom/chuyen-mon/clb-truyen-thong-khoa-my-thuat-cong-nghiep) và [Phòng CTSV Bách khoa TP.HCM](https://hcmut.edu.vn/news/item/23468). Với trường chưa có thông tin cụ thể, kiểm tra qua website hoặc phòng công tác sinh viên. Các đơn vị trên chưa xác nhận hợp tác. Tên nhà tài trợ, phòng dự kiến và chi phí chỉ dùng để minh họa.
+
+**Sinh viên**
+
+1. Điền hồ sơ, chọn mục tiêu và kỹ năng, bật **Tôi đang tìm đồng đội**. Từ menu avatar, mở **Ghép đội**. Có 10 hồ sơ giả lập và hai lời mời mẫu.
+2. Bấm avatar để chuyển thẻ, mời hoặc bỏ qua. Có thể thu hồi lời mời đang chờ. Đồng ý lời mời nhận được để mở trò chuyện, tải lại trang để kiểm tra tin nhắn. Không có người thật nhận tin.
+3. Chọn **Tạm dừng tìm đội** để ngừng gợi ý. Dữ liệu ghép đội, lịch sử và tin nhắn nằm trong trình duyệt. Tên, ảnh, liên hệ, tiểu sử và nội dung chat không được gửi tới API ghép đội. So khớp từ khóa trong tiểu sử diễn ra cục bộ.
+
 ### Danh mục đại học và học viện Việt Nam
 
 Mở [Danh mục campus](http://localhost:3000/campus) hoặc chọn **Campus nổi bật → Xem tất cả**. Bản ngày 18/12/2026 có 343 mục ở 31 tỉnh, thành, trong đó có 46 phân hiệu, phân viện hoặc cơ sở. Danh mục bao gồm cả đại học vùng, đại học quốc gia, trường thành viên và học viện chuyên ngành. Tổng số mục không phải số trường độc lập. Chưa xác nhận đủ toàn quốc vì khi đối chiếu, [cổng tuyển sinh của Bộ GD&ĐT](https://tuyensinh.moet.gov.vn/ts/thong-tin) trả về HTTP 404 khi tải trực tiếp.
@@ -234,21 +253,23 @@ Mở [ô Hỏi Hustly AI](http://localhost:3000/#hoi-ai) ngay dưới hai nút c
 
 - `POST /api/ai/assistant` nhận loại yêu cầu và văn bản 2–600 ký tự. Khi có khóa, máy chủ gửi câu hỏi cùng dữ liệu demo phù hợp đến nhà cung cấp. Không nhập thông tin riêng tư. Đường dẫn điều hướng do ứng dụng chọn từ danh sách có sẵn. Khi AI không phản hồi hợp lệ, ứng dụng ghi rõ chế độ mô phỏng.
 - Với workshop, xem kết quả và bấm **Mở Studio với vai BTC** để áp dụng vào biểu mẫu. Có thể nhập trực tiếp ở phần **Điền nhanh bằng AI** trong [AI Event Studio](http://localhost:3000/organizer/new). Kiểm tra các giá trị điền sẵn, nhất là trường, đơn vị tổ chức, lịch và địa điểm trước khi tạo nháp. Áp dụng một yêu cầu mới thay nội dung đang soạn. Hoạt động chỉ công khai khi BTC duyệt và công bố.
-- Nếu Next.js báo hydration có `bis_skin_checked` hoặc `bis_register`, thử cửa sổ không bật tiện ích hoặc tắt quyền truy cập localhost của tiện ích đang sửa HTML. Xem [tài liệu Next.js](https://nextjs.org/docs/messages/react-hydration-error).
+- Trong chế độ phát triển, `instrumentation-client.ts` tạm giữ các thuộc tính `bis_skin_checked`, `bis_register` và `__processed_<UUID>__` do tiện ích thêm vào HTML ban đầu. Khi React thay màn hình chờ, mã dừng theo dõi và khôi phục chúng trên các phần tử còn lại. Để thử lại trên máy, chạy `npm run dev`, sau đó chạy `$env:TEST_URL="http://localhost:3000"; npm.cmd test -- tests/hydration.spec.ts` trong một cửa sổ PowerShell khác. Xem [tài liệu Next.js về hydration](https://nextjs.org/docs/messages/react-hydration-error).
 
 ### Cấu hình AI
 
 Nếu chưa có `.env`, có thể sao chép `.env.example` thành `.env`. Giữ nguyên tệp hiện có nếu đã cấu hình. Điền khóa riêng vào `AI_API_KEY` trên máy chủ rồi khởi động lại Next.js. Mẫu dùng `AI_BASE_URL=https://api.fableaiapi.com/v1` và `AI_MODEL=claude-haiku-4-5-20251001`. Có thể thay bằng nhà cung cấp tương thích OpenAI Chat Completions. Không thêm tiền tố `NEXT_PUBLIC_` cho khóa và không ghi khóa thật vào tệp mẫu.
 
+- `POST /api/ai/planner` nhận loại sự kiện, thành phố và mô tả. Model đề xuất nội dung, quy mô, hình thức, thời lượng và hậu cần. Ứng dụng tính lịch, gợi ý trường, tra đầu mối và lập dự toán theo quy tắc.
+- `POST /api/ai/peers` chỉ nhận trường, ngành, mục tiêu, kỹ năng, hướng thi và thời gian rảnh. Máy chủ kiểm tra thứ tự ID trước khi dùng. Khi không có AI, ứng dụng vẫn xếp hạng bằng quy tắc.
 - `POST /api/ai/event-plan` nhận brief và trả về tám trường nội dung có thể chỉnh sửa. BTC phải duyệt trước khi công bố. Sửa nội dung sẽ hủy trạng thái duyệt.
 - `POST /api/ai/recommendations` nhận thuộc tính học tập và danh mục demo. Bộ lọc loại hoạt động đã đăng ký, quá hạn, hết chỗ, không đủ điều kiện nhập môn hoặc trùng giờ không rảnh. Model chỉ được chọn ID có trong danh sách. Lý do hiển thị được tạo từ dữ liệu danh mục và hồ sơ.
-- Máy chủ yêu cầu JSON có schema và kiểm tra kết quả với Zod. Giới hạn 22 giây mỗi lần gọi, thử lại tối đa một lần với lỗi HTTP 5xx. Khi thiếu khóa hay model, quá hạn, sai schema hoặc lỗi mạng, giao diện ghi **Chế độ mô phỏng**. Khi đã cấu hình, chỉ nhập dữ liệu giả lập vì brief, mục tiêu và các thuộc tính học tập có thể gửi tới nhà cung cấp. Không có tác vụ gửi email, đăng mạng xã hội hoặc tự động nhắn tin.
+- Máy chủ yêu cầu JSON có schema và kiểm tra kết quả với Zod. Bộ lập kế hoạch đầy đủ có giới hạn 65 giây và không thử lại. Các tác vụ còn lại có giới hạn 22 giây mỗi lần gọi, thử lại tối đa một lần với lỗi HTTP 5xx. Khi thiếu khóa hay model, quá hạn, sai schema hoặc lỗi mạng, giao diện ghi **Chế độ mô phỏng**. Khi đã cấu hình, chỉ nhập dữ liệu giả lập vì brief, mục tiêu và các thuộc tính học tập có thể gửi tới nhà cung cấp. Không có tác vụ gửi email, đăng mạng xã hội hoặc tự động nhắn tin.
 
 ### Vai trò và checklist trình diễn
 
-Chọn **Đăng nhập** ở đầu trang hoặc **Chuyển vai demo** ở chân trang. Tất cả vai dùng chung một phiên thử nghiệm và không nhập mật khẩu. Người dùng thử gồm khách, sinh viên SV01, CLB / BTC, đại sứ An, mentor, nhà trường, doanh nghiệp và admin. Mentor quản lý hộp yêu cầu giả lập của cả danh bạ. BTC kiêm trưởng đội để kiểm tra chấp nhận hoặc từ chối yêu cầu vào đội.
+Chọn **Vào demo** ở đầu trang hoặc **Chuyển vai demo** ở chân trang. Tất cả vai dùng chung một phiên thử nghiệm và không nhập mật khẩu. Người dùng thử gồm khách, sinh viên SV01, CLB / BTC, đại sứ An, mentor, nhà trường, doanh nghiệp và admin. Mentor quản lý hộp yêu cầu giả lập của cả danh bạ. BTC kiêm trưởng đội để kiểm tra chấp nhận hoặc từ chối yêu cầu vào đội.
 
-1. Từ trang chủ chọn **Tổ chức cùng Hustly → Tạo workshop**. Giữ chủ đề “AI từ con số 0” và đối tượng chưa từng thi hackathon. Chọn ngày trong tương lai.
+1. Từ trang chủ chọn **Tổ chức cùng Hustly → Tạo workshop thủ công**. Giữ chủ đề “AI từ con số 0” và đối tượng chưa từng thi hackathon. Chọn ngày trong tương lai.
 2. Tạo bản nháp, sửa tiêu đề, xem trước, duyệt và công bố. Kiểm tra ngày giờ, sức chứa và nguồn “Đại sứ An”.
 3. Chọn **Mở trang công khai** để giữ cùng phiên. Nút QR mở bản lớn có thể quét. Liên kết workshop mới chứa bản nén các trường công khai sau dấu `#`, không gồm ngân sách, danh sách đăng ký hay hồ sơ. Nếu nội dung vượt giới hạn QR, dùng nút sao chép liên kết đầy đủ. Với localhost, thiết bị khác cần URL mà thiết bị đó truy cập được.
 4. Chọn đăng ký với vai sinh viên, chọn trường và mục tiêu AI, lưu rồi xác nhận đăng ký. Kiểm tra vé, tệp lịch ICS và khả năng tải lại. Có thể hủy vé trước check-in.

@@ -392,12 +392,17 @@ function Editor({ safe, close }: { safe: string; close?: () => void }) {
         />
       </label>
       <label className="looking check-row">
-        <input type="checkbox" name="looking" defaultChecked={p?.looking} />
+        <input
+          type="checkbox"
+          name="looking"
+          defaultChecked={p?.looking ?? safe === "/match"}
+        />
         Tôi đang tìm đồng đội
       </label>
       <small>
-        Chỉ trường, mục tiêu, ngành, kỹ năng và lịch rảnh được dùng để xếp hạng
-        bằng AI. Ảnh, tên, liên hệ và phần giới thiệu ở lại trên thiết bị.
+        Chỉ trường, hướng thi, mục tiêu, ngành, kỹ năng và lịch rảnh được dùng
+        để xếp hạng bằng AI. Ảnh, tên, liên hệ và phần giới thiệu ở lại trên
+        thiết bị.
       </small>
       {err && (
         <p className="danger" role="alert">
@@ -429,7 +434,7 @@ export function Onboarding() {
   const { s, update } = useApp();
   const next = new URLSearchParams(location.search).get("next") || "/me";
   const safe =
-    /^\/(events|campus|mentors|teams|me|hack)(\/[a-z0-9-]+)?(\?ref=\w+)?$/.test(
+    /^\/(events|campus|mentors|teams|me|hack|match)(\/[a-z0-9-]+)?(\?ref=\w+)?$/.test(
       next,
     )
       ? next

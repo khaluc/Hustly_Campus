@@ -121,6 +121,8 @@ export const sources = {
 export type Source = keyof typeof sources;
 const short = z.string().trim().min(1).max(180);
 export const briefSchema = z.object({
+  eventType: z.enum(["Workshop", "Cuộc thi"]).optional(),
+  closeAt: z.iso.datetime({ offset: true }).optional(),
   topic: short,
   goal: short,
   audience: short,
@@ -195,7 +197,7 @@ export function future(days: number, hr = 19) {
       .toISOString()
       .slice(0, 10) +
     "T" +
-    hr +
+    String(hr).padStart(2, "0") +
     ":00"
   );
 }
@@ -252,15 +254,15 @@ export function publish(b: Brief, p: Plan, id: string): Activity {
     ...b,
     ...p,
     id,
-    art: 0,
-    kind: "Workshop",
+    art: b.eventType === "Cuộc thi" ? 2 : 0,
+    kind: b.eventType || "Workshop",
     price: 0,
     origin: "internal",
     sourceUrl: "/events/" + id,
     lastVerifiedAt: new Date().toISOString(),
     startAt,
     endAt: new Date(Date.parse(startAt) + b.duration * 60000).toISOString(),
-    registrationDeadline: startAt,
+    registrationDeadline: b.closeAt || startAt,
     status: "published",
   };
 }
@@ -410,7 +412,15 @@ export type State = {
   joined: string[];
   requests: Record<string, Decision>;
   proposals: string[];
-  studio?: { brief: Brief; plan?: Plan; mode?: string; approved?: boolean };
+  matching?: import("./peers").Connections;
+  studio?: {
+    brief: Brief;
+    plan?: Plan;
+    mode?: string;
+    approved?: boolean;
+    notes?: string;
+  };
+  runbooks?: Record<string, string>;
   focus?: string;
   confirmed: string[];
   feedback: Record<string, string>;

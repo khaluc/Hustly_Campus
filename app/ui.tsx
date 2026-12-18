@@ -281,7 +281,7 @@ export function Share({
         {large && (
           <Modal title="Mã QR giới thiệu" close={() => zoom(false)}>
             {code}
-            <p>Quét để mở trang workshop. Mã nguồn · {ref}</p>
+            <p>Quét để mở trang hoạt động. Mã nguồn · {ref}</p>
           </Modal>
         )}
         <div className="stack grow">

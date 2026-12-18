@@ -72,7 +72,11 @@ export function Info({ event: e }: { event: Activity }) {
         Dành cho {e.audience.toLowerCase()}
       </div>
       <hr />
-      <h3>Mục tiêu học tập</h3>
+      <h3>
+        {e.kind === "Cuộc thi"
+          ? "Sản phẩm và tiêu chí chấm"
+          : "Mục tiêu học tập"}
+      </h3>
       <p>{e.outcomes}</p>
       <h3>Lịch trình</h3>
       <p>{e.agenda}</p>
@@ -353,6 +357,9 @@ export function Me() {
   return (
     <div className="stack spaced profile-page">
       <Identity p={p} />
+      <a className="btn primary self-start" href="/match">
+        Ghép đội theo hồ sơ →
+      </a>
       <HackProgress />
       <h2>Lịch & minh chứng</h2>
       {!regs.length && (

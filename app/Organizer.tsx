@@ -1,3 +1,5 @@
+import { Planner, PlanKit } from "./EventKit";
+import { kindLabel, samplePlan } from "@/lib/planner";
 import { useState } from "react";
 import { Assistant } from "./Assistant";
 import { Plus, Check, ScanLine, ClipboardPenLine } from "lucide-react";
@@ -30,17 +32,35 @@ import { CampusPicker } from "./CampusPicker";
 export function Studio() {
   const { s, update } = useApp();
   const [initial] = useState(initialBrief);
+  const [editing, setEditing] = useState<Brief>();
   const draft = s.studio || { brief: initial },
-    b = draft.brief,
-    p = draft.plan;
+    b = editing || draft.brief,
+    p = editing ? undefined : draft.plan;
   const school = organizers.find((v) => v.id === b.organizerId)!.campus.id;
   const [preview, set] = useState(false),
     [busy, wait] = useState(false),
     [error, fail] = useState("");
+  const contest = b.eventType === "Cuộc thi";
   function change(key: keyof Brief, v: string | number) {
-    update((d) => {
-      d.studio = { brief: { ...b, [key]: v } };
-    });
+    const brief = { ...b, [key]: v };
+    if (key === "format")
+      brief.location =
+        v === "Trực tuyến" ? "Phòng họp trực tuyến" : "Phòng A101 (dự kiến)";
+    if (key === "organizerId" && b.format === "Trực tiếp") {
+      const campus = organizers.find((c) => c.id === v)!.campus;
+      brief.location =
+        "Hội trường " + campus.code + " · " + campus.city + " (dự kiến)";
+    }
+    if (
+      key === "start" &&
+      (!v || !b.closeAt || Date.parse(b.closeAt) >= Date.parse(v + ":00+07:00"))
+    )
+      delete brief.closeAt;
+    if (editing) setEditing(brief);
+    else
+      update((d) => {
+        d.studio = { brief };
+      });
   }
   function text(key: keyof Brief, label: string, type = "text", max = 180) {
     return (
@@ -50,7 +70,7 @@ export function Studio() {
           required={key !== "budget"}
           type={type}
           maxLength={max}
-          value={b[key]}
+          value={b[key] ?? ""}
           onChange={(e) =>
             change(
               key,
@@ -61,19 +81,29 @@ export function Studio() {
       </label>
     );
   }
-  async function generate() {
+  async function generate(keep = false) {
     fail("");
     if (
       !briefSchema.safeParse(b).success ||
+      (b.closeAt &&
+        (Date.parse(b.closeAt) <= Date.now() ||
+          Date.parse(b.closeAt) > Date.parse(b.start + ":00+07:00"))) ||
       Date.parse(b.start + ":00+07:00") <= Date.now()
     ) {
       fail(
-        "Kiểm tra các trường, thời gian trong tương lai, thời lượng 30–480 phút và sức chứa 1–2.000 người.",
+        "Hạn đăng ký phải còn hiệu lực và không sau giờ bắt đầu. Kiểm tra thời lượng 30–480 phút và sức chứa 1–2.000 người.",
       );
       return;
     }
+    if (keep && editing) {
+      update((d) => {
+        d.studio = { ...draft, brief: b, approved: false };
+      });
+      setEditing(undefined);
+      return;
+    }
     wait(true);
-    let plan = fallback(b),
+    let plan = contest ? samplePlan(b) : fallback(b),
       mode = "Chế độ mô phỏng";
     try {
       const res = await fetch("/api/ai/event-plan", {
@@ -92,11 +122,15 @@ export function Studio() {
     update((d) => {
       d.studio = { brief: b, plan, mode };
     });
+    setEditing(undefined);
     wait(false);
   }
   function commit() {
     if (!p || !draft.approved || !planSchema.safeParse(p).success) return;
-    if (Date.parse(b.start + ":00+07:00") <= Date.now()) {
+    if (
+      (b.closeAt && Date.parse(b.closeAt) <= Date.now()) ||
+      Date.parse(b.start + ":00+07:00") <= Date.now()
+    ) {
       fail("Thời gian đã qua. Vui lòng sửa brief.");
       return;
     }
@@ -106,27 +140,41 @@ export function Studio() {
       crypto.randomUUID().slice(0, 8);
     update((d) => {
       d.events.unshift(publish(b, p, id));
+      (d.runbooks ??= {})[id] = draft.notes ?? "";
       d.focus = id;
       delete d.studio;
     });
     navigate("/organizer?published=" + id);
   }
   return (
-    <div className="narrow">
+    <div className={p ? "studio-wide" : "narrow"}>
       <Head
         title="AI Event Studio"
-        sub="Workshop nội bộ · Nội dung tự lưu trên trình duyệt."
+        sub={kindLabel(b) + " nội bộ · Nội dung tự lưu trên trình duyệt."}
       />
-      {!p && <Assistant studio disabled={busy} />}
+      {!p && !contest && !editing && <Assistant studio disabled={busy} />}
       {!p ? (
         <form
           className="panel stack"
           onSubmit={(e) => {
             e.preventDefault();
-            generate();
+            generate(!!editing);
           }}
         >
-          <h2>Yêu cầu workshop</h2>
+          <h2>Yêu cầu tổ chức</h2>
+          <div className="switcher">
+            {["Workshop", "Cuộc thi"].map((k) => (
+              <button
+                type="button"
+                key={k}
+                disabled={busy || !!editing}
+                aria-pressed={kindLabel(b) === k}
+                onClick={() => change("eventType", k)}
+              >
+                {k}
+              </button>
+            ))}
+          </div>
           <fieldset disabled={busy} className="formgrid">
             {text("topic", "Chủ đề")}
             {text("goal", "Mục tiêu")}
@@ -170,21 +218,7 @@ export function Studio() {
               Hình thức
               <select
                 value={b.format}
-                onChange={(e) => {
-                  const format = e.target.value as Brief["format"];
-                  update((d) => {
-                    d.studio = {
-                      brief: {
-                        ...b,
-                        format,
-                        location:
-                          format === "Trực tuyến"
-                            ? "Phòng họp demo"
-                            : "Phòng A101",
-                      },
-                    };
-                  });
-                }}
+                onChange={(e) => change("format", e.target.value)}
               >
                 <option>Trực tiếp</option>
                 <option>Trực tuyến</option>
@@ -192,6 +226,27 @@ export function Studio() {
             </label>
             {text("location", "Địa điểm / Phòng họp")}
             {text("start", "Bắt đầu (GMT+7)", "datetime-local")}
+            <label>
+              Hạn đăng ký (GMT+7)
+              <input
+                type="datetime-local"
+                value={
+                  b.closeAt && Number.isFinite(Date.parse(b.closeAt))
+                    ? new Date(Date.parse(b.closeAt) + 7 * 3600000)
+                        .toISOString()
+                        .slice(0, 16)
+                    : b.start
+                }
+                onChange={(e) =>
+                  change(
+                    "closeAt",
+                    e.target.value
+                      ? e.target.value + ":00+07:00"
+                      : b.start + ":00+07:00",
+                  )
+                }
+              />
+            </label>
             {text("duration", "Thời lượng (phút)", "number")}
             {text("capacity", "Sức chứa", "number")}
             {text("budget", "Ngân sách (tùy chọn)", "text", 60)}
@@ -200,7 +255,34 @@ export function Studio() {
             Chỉ nhập thông tin giả lập. Nếu có khóa trên máy chủ, brief được gửi
             tới dịch vụ AI để tạo bản nháp.
           </small>
-          <button className="btn primary" disabled={busy}>
+          {editing && (
+            <div className="row">
+              <button className="btn primary" disabled={busy}>
+                Cập nhật kế hoạch và poster
+              </button>
+              <button
+                type="button"
+                className="btn"
+                disabled={busy}
+                onClick={() => {
+                  setEditing(undefined);
+                  fail("");
+                }}
+              >
+                Hủy chỉnh sửa
+              </button>
+              <small>
+                Giữ nội dung đã soạn. Nếu đổi chủ đề hoặc thời lượng, hãy tạo
+                lại lịch trình bên dưới.
+              </small>
+            </div>
+          )}
+          <button
+            type={editing ? "button" : "submit"}
+            onClick={editing ? () => generate() : undefined}
+            className={editing ? "btn" : "btn primary"}
+            disabled={busy}
+          >
             <ClipboardPenLine />
             {busy ? "Đang tạo bản nháp…" : "Tạo bản nháp bằng AI"}
           </button>
@@ -215,23 +297,38 @@ export function Studio() {
               className="btn"
               onClick={() => {
                 set(false);
-                update((d) => {
-                  d.studio = { brief: b };
-                });
+                setEditing(b);
               }}
             >
-              Sửa brief và tạo lại
+              Sửa thời gian và địa điểm
             </button>
           </div>
+          {!preview && (
+            <PlanKit
+              b={b}
+              p={p}
+              notes={draft.notes}
+              edit={(notes) =>
+                update((d) => {
+                  d.studio = { ...draft, notes, approved: false };
+                })
+              }
+            />
+          )}
           {preview ? (
             <div className="panel">
               <Info event={publish(b, p, "preview")} />
             </div>
           ) : (
-            <div className="panel stack">
+            <div className="panel stack" id="noi-dung">
+              <h2>Nội dung {kindLabel(b).toLowerCase()}</h2>
               {(Object.keys(labels) as (keyof Plan)[]).map((k) => (
                 <label key={k}>
-                  {labels[k]}
+                  {contest && k === "outcomes"
+                    ? "Sản phẩm và tiêu chí chấm"
+                    : contest && k === "mentorCriteria"
+                      ? "Tiêu chí giám khảo"
+                      : labels[k]}
                   <textarea
                     rows={k === "title" ? 1 : k === "agenda" ? 5 : 3}
                     value={p[k]}
@@ -250,7 +347,12 @@ export function Studio() {
               ))}
             </div>
           )}
-          <div className="row">
+          <div className="row draft-actions">
+            {!preview && (
+              <a className="link" href="#noi-dung">
+                Sửa nội dung
+              </a>
+            )}
             <button
               className="btn"
               onClick={() => {
@@ -279,7 +381,7 @@ export function Studio() {
               </button>
             ) : (
               <button className="btn primary" onClick={commit}>
-                Công bố workshop
+                Công bố {kindLabel(b).toLowerCase()}
               </button>
             )}
           </div>
@@ -427,21 +529,40 @@ function Requests({ team = false }: { team?: boolean }) {
 export function Organizer() {
   const { s, update } = useApp();
   const e = s.events.find((a) => a.id === s.focus) || s.events[0];
+  const [fresh, newPlan] = useState(false);
+  const published =
+    new URLSearchParams(location.search).get("published") === e.id;
   const regs = s.registrations.filter((r) => r.eventId === e.id);
   return (
     <div className="stack spaced">
       <Head
         title="Không gian BTC"
-        sub="Quản lý workshop và nguồn đăng ký · Giả lập"
+        sub="Lên kế hoạch, duyệt nội dung và quản lý đăng ký."
       >
-        <a className="btn primary" href="/organizer/new">
+        <a className="btn" href="/organizer/new">
           <Plus />
-          {s.studio ? "Tiếp tục bản nháp" : "Tạo workshop"}
+          {s.studio ? "Tiếp tục bản nháp" : "Tạo workshop thủ công"}
         </a>
       </Head>
-      {new URLSearchParams(location.search).get("published") === e.id && (
+      {((!s.studio?.plan && !published) || fresh) && <Planner />}
+      {s.studio?.plan && (
+        <div className="panel between">
+          <strong>Bản nháp · {s.studio.plan.title}</strong>
+          <button className="btn" onClick={() => newPlan(!fresh)}>
+            {fresh ? "Đóng" : "Lập kế hoạch mới"}
+          </button>
+          <a className="link" href="/organizer/new">
+            Xem kế hoạch và poster →
+          </a>
+        </div>
+      )}
+      {published && (
         <p role="status" className="mint">
-          Đã công bố workshop. Bạn có thể chia sẻ đường dẫn bên dưới.
+          Đã công bố {e.kind.toLowerCase()}. Bạn có thể chia sẻ đường dẫn bên
+          dưới.{" "}
+          <a className="link" href="/organizer">
+            Lập kế hoạch mới →
+          </a>
         </p>
       )}
       <EventPicker
@@ -452,6 +573,12 @@ export function Organizer() {
           })
         }
       />
+      {s.runbooks && Object.hasOwn(s.runbooks, e.id) && (
+        <details className="published-kit">
+          <summary>Kế hoạch nội bộ và poster · {e.title}</summary>
+          <PlanKit b={e} p={e} notes={s.runbooks[e.id] || undefined} />
+        </details>
+      )}
       <div className="columns">
         <div className="panel stack">
           <h2>Danh sách đăng ký ({regs.length})</h2>

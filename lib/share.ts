@@ -39,7 +39,7 @@ export function fragment(e: Activity) {
   )
     return "";
   const fields = [...briefKeys, ...planKeys].map((k) => e[k]);
-  const full = encode(fields);
+  const full = encode([...fields, e.kind, e.registrationDeadline]);
   // Keep an upper bound for the QR. Long public descriptions can travel via copy.
   return "#workshop=" + full;
 }
@@ -57,12 +57,25 @@ export function fromLink(id: string, hash: string) {
     const raw = inflateSync(bytes, { out: new Uint8Array(48000) });
     const fields = z
       .array(z.union([z.string(), z.number()]))
-      .length(briefKeys.length + planKeys.length)
+      .refine((values) =>
+        [
+          briefKeys.length + planKeys.length,
+          briefKeys.length + planKeys.length + 2,
+        ].includes(values.length),
+      )
       .parse(JSON.parse(strFromU8(raw)));
     const record = Object.fromEntries(
       [...briefKeys, ...planKeys].map((key, i) => [key, fields[i]]),
     );
-    const b = briefSchema.parse({ ...record, budget: "" });
+    const extras = fields.slice(briefKeys.length + planKeys.length);
+    const b = briefSchema.parse({
+      ...record,
+      budget: "",
+      eventType: extras[0],
+      closeAt: extras[1],
+    });
+    if (b.closeAt && Date.parse(b.closeAt) > Date.parse(b.start + ":00+07:00"))
+      return;
     const plan = planSchema.parse({
       ...Object.fromEntries(planKeys.map((k) => [k, record[k]])),
       promo: "Chưa xác minh",

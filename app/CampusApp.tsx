@@ -31,6 +31,8 @@ import { Onboarding, Avatar } from "./Profile";
 import { Hack, Notices } from "./Hack";
 import { Organizer, Studio, Ambassador, Management } from "./Organizer";
 import { fromLink } from "@/lib/share";
+import { Match } from "./Match";
+import { pending } from "@/lib/peers";
 import { Logo } from "./Art";
 const key = "hustly-campus-v1";
 const nav = [
@@ -52,6 +54,30 @@ function Shell({
   const [menu, open] = useState(false),
     [notes, show] = useState(false);
   const guest = s.role === "guest";
+  const [account, toggleAccount] = useState(false),
+    [demo, openDemo] = useState(
+      () => new URLSearchParams(location.search).get("demo") === "1",
+    );
+  const accountBox = useRef<HTMLDivElement>(null);
+  const student = s.role === "student";
+  const invites =
+    student && s.profile?.looking ? pending(s.matching).length : 0;
+  useEffect(() => {
+    if (!account) return;
+    function dismiss(e: PointerEvent) {
+      if (!accountBox.current?.contains(e.target as Node)) toggleAccount(false);
+    }
+    function escape(e: KeyboardEvent) {
+      if (e.key === "Escape") toggleAccount(false);
+    }
+    document.addEventListener("pointerdown", dismiss);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [account]);
+  const { update } = useApp();
   const links = nav.map(([href, label]) => (
     <a
       key={href}
@@ -70,13 +96,13 @@ function Shell({
           <div className="row controls">
             {guest ? (
               <>
-                <button className="plain login" onClick={role}>
-                  Đăng nhập
-                </button>
                 <button
-                  className="btn primary join"
-                  onClick={() => goStudent("/me")}
+                  className="btn primary login"
+                  onClick={() => openDemo(true)}
                 >
+                  Vào demo
+                </button>
+                <button className="plain join" onClick={() => goStudent("/me")}>
                   Tham gia miễn phí
                 </button>
               </>
@@ -96,15 +122,64 @@ function Shell({
                 >
                   <Bell size={20} />
                 </button>
-                <button className="btn role" onClick={role}>
-                  {s.role === "student" && s.profile ? (
-                    <Avatar id={s.profile.avatar} name={s.profile.nickname} />
-                  ) : (
-                    <span className="avatar sm">{roles[s.role][0]}</span>
+                <div ref={accountBox} className="account-box">
+                  <button
+                    className="btn role"
+                    aria-label="Menu tài khoản"
+                    aria-expanded={account}
+                    onClick={() => toggleAccount(!account)}
+                  >
+                    {s.role === "student" && s.profile ? (
+                      <Avatar id={s.profile.avatar} name={s.profile.nickname} />
+                    ) : (
+                      <span className="avatar sm">{roles[s.role][0]}</span>
+                    )}
+                    <span className="account-name">
+                      {student && s.profile?.nickname
+                        ? s.profile.nickname
+                        : roles[s.role]}
+                    </span>
+                    {!!invites && <span className="alert-dot" />}
+                    <ChevronDown size={16} />
+                  </button>
+                  {account && (
+                    <div className="account-links">
+                      {student ? (
+                        <>
+                          <a href="/me">Hồ sơ của tôi</a>
+                          <a href="/match">
+                            Ghép đội {invites ? "(" + invites + " mới)" : ""}
+                          </a>
+                          <a href="/onboarding">Sửa hồ sơ</a>
+                          <a href="/teams#tim-doi">Đội dự án</a>
+                        </>
+                      ) : (
+                        <a href={home[s.role]}>Không gian {roles[s.role]}</a>
+                      )}
+                      {s.role === "org" && (
+                        <a href="/organizer/new">AI Event Studio</a>
+                      )}
+                      <button
+                        onClick={() => {
+                          toggleAccount(false);
+                          openDemo(true);
+                        }}
+                      >
+                        Chuyển vai demo
+                      </button>
+                      <button
+                        onClick={() => {
+                          update((d) => {
+                            d.role = "guest";
+                          });
+                          navigate("/");
+                        }}
+                      >
+                        Đăng xuất
+                      </button>
+                    </div>
                   )}
-                  {roles[s.role]}
-                  <ChevronDown size={16} />
-                </button>
+                </div>
               </>
             )}
             <button
@@ -117,6 +192,38 @@ function Shell({
           </div>
         </div>
       </header>
+      {demo && (
+        <Modal title="Chọn vai demo" close={() => openDemo(false)}>
+          <div className="demo-roles">
+            <button onClick={() => goStudent("/match")}>
+              <GraduationCap />
+              <strong>Sinh viên</strong>
+              <small>Điền hồ sơ, tìm đồng đội và trao đổi.</small>
+            </button>
+            <button
+              onClick={() => {
+                update((d) => {
+                  d.role = "org";
+                });
+                navigate("/organizer");
+              }}
+            >
+              <CalendarDays />
+              <strong>Ban tổ chức</strong>
+              <small>Lên kế hoạch, tạo poster và mở đăng ký.</small>
+            </button>
+          </div>
+          <button
+            className="plain link self-start"
+            onClick={() => {
+              openDemo(false);
+              role();
+            }}
+          >
+            Vai khác và đặt lại demo →
+          </button>
+        </Modal>
+      )}
       {!guest && (
         <div className="subnav">
           <div className="wrap row">
@@ -126,8 +233,16 @@ function Shell({
                 : "Không gian " + roles[s.role]}
             </a>
             <a href="/events">Hoạt động</a>
-            <a href="/teams">Tìm đội</a>
-            <button className="plain ml-auto" onClick={role}>
+            {student ? (
+              <a className="link" href="/match">
+                Ghép đội {invites ? "· " + invites + " mới" : ""}
+              </a>
+            ) : s.role === "org" ? (
+              <a href="/organizer">Lập kế hoạch AI</a>
+            ) : (
+              <a href="/teams">Tìm đội</a>
+            )}
+            <button className="plain ml-auto" onClick={() => openDemo(true)}>
               Chuyển vai demo
             </button>
           </div>
@@ -175,6 +290,9 @@ function Shell({
         <Modal title="Điều hướng" close={() => open(false)}>
           <div className="stack menu">
             {links}
+            <button className="btn" onClick={() => goStudent("/match")}>
+              Ghép đội
+            </button>
             <a href="/organizer">Tổ chức cùng Hustly</a>
             {guest && (
               <button className="btn primary" onClick={() => goStudent("/me")}>
@@ -238,7 +356,9 @@ function Screen({ path }: { path: string }) {
   const id = path.split("/")[2];
   return (
     <div className="wrap page">
-      {path === "/campus" ? (
+      {path === "/match" ? (
+        <Match />
+      ) : path === "/campus" ? (
         <Campus />
       ) : path.startsWith("/campus/") ? (
         <Hub id={id} />

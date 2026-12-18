@@ -1,3 +1,4 @@
+import { MatchLink } from "./Match";
 import { useState } from "react";
 import { Assistant } from "./Assistant";
 import {
@@ -751,7 +752,9 @@ export function Directory({ team }: { team: boolean }) {
             ? "Tìm nhóm đang cần kỹ năng của bạn. BTC đóng vai trưởng đội trong demo."
             : "Chọn người hướng dẫn có chuyên môn và lịch phù hợp."
         }
-      />
+      >
+        {team && <MatchLink />}
+      </Head>
       {team && <Ideas />}
       {team && <h2 id="tim-doi">Đội đang tìm thành viên</h2>}
       <div className="filters">

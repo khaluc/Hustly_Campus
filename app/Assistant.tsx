@@ -8,6 +8,7 @@ import {
   localOutline,
   type Outline,
 } from "@/lib/assistant";
+import { makeDraft, requestedCity } from "@/lib/planner";
 import { initialBrief } from "@/lib/model";
 import { navigate, useApp } from "./ui";
 
@@ -66,7 +67,14 @@ export function Assistant({
   }
   function apply(outline: Outline) {
     update((d) => {
-      const old = d.studio?.brief || initialBrief();
+      const city = requestedCity(value);
+      const old = city
+        ? makeDraft({
+            kind: /cuộc thi|hackathon/i.test(value) ? "Cuộc thi" : "Workshop",
+            city,
+            text: value,
+          }).brief
+        : d.studio?.brief || initialBrief();
       const format = outline.format ?? old.format;
       d.studio = {
         brief: {
@@ -98,6 +106,7 @@ export function Assistant({
     }
   }
   function open(page: keyof typeof destinations) {
+    if (page === "teams") return goStudent("/match");
     if (page === "me") return goStudent("/me");
     if (page === "organizer") {
       update((d) => {
