@@ -121,8 +121,8 @@ export function CampusPoster() {
         <img
           width={960}
           height={1200}
-          src="/campus-poster.webp"
-          alt="Hustly Campus – nhóm sinh viên cùng phát triển dự án"
+          src="/campus-poster.webp?v=2"
+          alt="Hustly Campus – hai sinh viên bên giảng đường. Cùng học, cùng xây dựng dự án."
           fetchPriority="high"
         />
       </picture>
