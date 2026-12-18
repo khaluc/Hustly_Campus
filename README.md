@@ -195,6 +195,8 @@ Sản phẩm không phải một landing page đẹp nhưng vô dụng. Một BT
 
 ## Implementation Status
 
+Theo cập nhật thiết kế, giao diện dùng nền vàng rơm lấy cảm hứng từ nón lá, chuyển từ `#FFF0BC` và `#FFE9A3` sang `#FFF9E8`. Chữ chính dùng xanh đậm `#172E35`, nút chính dùng xanh ngọc `#006354`. Mục 4.2 bên trên giữ lại bảng màu gốc để đối chiếu.
+
 Bản thử nghiệm ngày 18/12/2026 dùng Next.js App Router, React, TypeScript, Tailwind CSS, Lucide, Zod và Be Vietnam Pro đóng gói cục bộ. Thư mục ban đầu gồm `README (1).md` và `hustlyspace-reference.png`. Tệp này giữ nguyên 14 mục đặc tả ở trên. Nội dung giao diện, SVG nón lá và ba mẫu áp phích được viết riêng. Không nhập tài sản hoặc danh sách người tham dự của Team1.
 
 ### Chạy trên máy

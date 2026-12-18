@@ -35,7 +35,7 @@ import {
   toggle,
   Modal,
 } from "./ui";
-import { Hat } from "./Art";
+import { Hat, HatDivider } from "./Art";
 const cities = ["Tất cả khu vực", ...campuses.map((c) => c.city)];
 const question = [
   [
@@ -170,7 +170,8 @@ export function Landing() {
           items={[...events.slice(pos), ...events.slice(0, pos)].slice(0, 3)}
         />
       </section>
-      <section>
+      <HatDivider />
+      <section className="featured-campuses">
         <SectionTitle title="Campus nổi bật" href="/campus" />
         <Schools items={campuses.slice(0, 3)} />
       </section>

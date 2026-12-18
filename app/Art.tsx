@@ -6,6 +6,98 @@ import {
   FolderKanban,
 } from "lucide-react";
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+export function HatDivider() {
+  return (
+    <div className="hat-divider" aria-hidden="true">
+      <svg
+        viewBox="0 0 960 144"
+        fill="none"
+        stroke="currentColor"
+        strokeLinecap="round"
+      >
+        <defs>
+          <linearGradient id="thread" x1="0" x2="1">
+            <stop stopColor="currentColor" stopOpacity="0" />
+            <stop offset=".38" stopColor="currentColor" />
+            <stop offset=".62" stopColor="currentColor" />
+            <stop offset="1" stopColor="currentColor" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <g stroke="url(#thread)" opacity=".62">
+          {range(6).map((i) => (
+            <path
+              key={i}
+              strokeWidth=".85"
+              d={`M0 ${69 + i * 5} C190 ${13 + i * 11} 240 ${129 - i * 10} 376 79 M584 66 C730 ${12 + i * 10} 757 ${120 - i * 12} 960 ${52 + i * 5}`}
+            />
+          ))}
+        </g>
+        <g transform="translate(480 86) rotate(-10)" strokeLinejoin="round">
+          <path
+            d="M-88 0 Q-40 -37 -3 -69 Q-1 -71 1 -69 Q39 -35 88 0"
+            strokeWidth="1.7"
+            fill="currentColor"
+            fillOpacity=".12"
+          />
+          {range(17).map((i) => {
+            const x = (i - 8) / 9;
+            return (
+              <path
+                key={i}
+                d={`M-1 -69 Q${x * 38} -39 ${x * 88} ${-20 * Math.sqrt(1 - x * x)}`}
+                opacity={i % 2 ? 0.9 : 0.45}
+                strokeWidth={i % 2 ? 1.15 : 0.7}
+              />
+            );
+          })}
+          {range(9).map((i) => {
+            const f = (i + 1) / 10;
+            return (
+              <path
+                key={i}
+                d={`M${-88 * f} ${-69 + 69 * f} a${88 * f} ${20 * f} 0 0 1 ${176 * f} 0`}
+                strokeWidth=".8"
+                opacity=".72"
+              />
+            );
+          })}
+          <ellipse
+            rx="88"
+            ry="20"
+            strokeWidth="2"
+            fill="currentColor"
+            fillOpacity=".15"
+          />
+          {range(6).map((i) => (
+            <ellipse
+              key={i}
+              rx={21 + 11 * i}
+              ry={5 + 2.4 * i}
+              strokeWidth=".8"
+            />
+          ))}
+          {range(24).map((i) => {
+            const a = (i * Math.PI) / 12;
+            return (
+              <path
+                key={i}
+                d={`M${21 * Math.cos(a)} ${5 * Math.sin(a)} L${88 * Math.cos(a)} ${20 * Math.sin(a)}`}
+                strokeWidth=".8"
+                opacity=".72"
+              />
+            );
+          })}
+          <path
+            d="M-50 3 C-39 53 -10 58 50 3 C-10 68 -42 56 -55 5Z"
+            fill="currentColor"
+            fillOpacity=".6"
+            strokeWidth="1.2"
+          />
+        </g>
+      </svg>
+    </div>
+  );
+}
 export function Logo() {
   return (
     <a className="logo" href="/" aria-label="hustly campus">
@@ -18,7 +110,7 @@ export function Logo() {
         strokeWidth="2.1"
         strokeLinejoin="round"
       >
-        <path d="M2 29 19 5 48 23Q27 39 2 29Z" fill="#72dcc211" />
+        <path d="M2 29 19 5 48 23Q27 39 2 29Z" fill="#f9c449" />
         <path d="M2 29Q19 19 48 23M19 5l-8 20m8-20 1 18M19 5l10 17M19 5l19 17" />
         <path d="M13 32q14 11 23-3" strokeWidth="1.6" />
       </svg>
@@ -40,8 +132,8 @@ export function Hat() {
     <svg className="hat" viewBox="0 0 610 435" aria-hidden="true">
       <defs>
         <radialGradient id="aura">
-          <stop stopColor="#237283" stopOpacity=".32" />
-          <stop offset="1" stopColor="#163453" stopOpacity="0" />
+          <stop stopColor="#d59221" stopOpacity=".32" />
+          <stop offset="1" stopColor="#e3a03e" stopOpacity="0" />
         </radialGradient>
         <linearGradient id="leaf">
           <stop stopColor="#745535" />
@@ -58,15 +150,15 @@ export function Hat() {
           <stop offset="1" stopColor="#ffd995" />
         </linearGradient>
         <radialGradient id="inside">
-          <stop stopColor="#0b121b" />
-          <stop offset=".67" stopColor="#191c21" />
-          <stop offset="1" stopColor="#57432e" />
+          <stop stopColor="#4c260d" />
+          <stop offset=".67" stopColor="#70401c" />
+          <stop offset="1" stopColor="#aa6931" />
         </radialGradient>
         <linearGradient id="silk" x2=".9" y2=".4">
-          <stop stopColor="#122d3c" />
-          <stop offset=".3" stopColor="#48bba7" />
-          <stop offset=".62" stopColor="#137477" />
-          <stop offset="1" stopColor="#72dcc2" />
+          <stop stopColor="#123b35" />
+          <stop offset=".3" stopColor="#209780" />
+          <stop offset=".62" stopColor="#00574d" />
+          <stop offset="1" stopColor="#38b39c" />
         </linearGradient>
         <filter id="light" x="-300%" y="-300%" width="700%" height="700%">
           <feGaussianBlur stdDeviation="4" />
@@ -82,7 +174,7 @@ export function Hat() {
           cx={(i * 47.22) % 608}
           cy={(i * i * 11.53) % 426}
           r={i % 11 === 0 ? 1.45 : 0.7}
-          fill={i % 3 ? "#87becf" : "#eac88a"}
+          fill={i % 3 ? "#9c641e" : "#bf7b19"}
           opacity={0.12 + (i % 10) * 0.052}
         />
       ))}
@@ -93,7 +185,7 @@ export function Hat() {
           rx="288"
           ry="125"
           transform="rotate(-19 307 213)"
-          stroke="#5792a5"
+          stroke="#8b6a29"
           opacity=".66"
         />
         <ellipse
@@ -102,7 +194,7 @@ export function Hat() {
           rx="280"
           ry="127"
           transform="rotate(23 302 219)"
-          stroke="#838662"
+          stroke="#9e732b"
           strokeDasharray="3 6"
         />
         <ellipse
@@ -111,7 +203,7 @@ export function Hat() {
           rx="248"
           ry="166"
           transform="rotate(-32 310 221)"
-          stroke="#426578"
+          stroke="#ae791f"
           opacity=".53"
         />
         <ellipse
@@ -119,13 +211,13 @@ export function Hat() {
           cy="216"
           rx="196"
           ry="202"
-          stroke="#396075"
+          stroke="#996b26"
           strokeDasharray="2 6"
           opacity=".65"
         />
         <path
           d="M108 82 314 209 492 63M55 300 329 175 555 239M401 372 310 194"
-          stroke="#528a90"
+          stroke="#9f752c"
           strokeDasharray="3 6"
         />
       </g>
@@ -143,12 +235,15 @@ export function Hat() {
         [89, 157],
         [541, 301],
       ].map(([x, y], i) => (
-        <g key={x} fill={i % 3 ? "#82ead7" : "#ffd793"}>
+        <g key={x} fill={i % 3 ? "#08786b" : "#c76c10"}>
           <circle cx={x} cy={y} r="6" opacity=".64" filter="url(#light)" />
           <circle cx={x} cy={y} r={i % 3 ? 2.5 : 3} />
         </g>
       ))}
-      <g transform="translate(299 254) rotate(-12)">
+      <g
+        transform="translate(299 254) rotate(-12)"
+        style={{ filter: "drop-shadow(0 10px 10px #8b59192e)" }}
+      >
         <path
           d="M-202 0 Q-91 -89 -5 -167 Q-2 -170 2 -167 Q85 -91 202 0Z"
           fill="url(#leaf)"
@@ -198,7 +293,7 @@ export function Hat() {
         <path
           d="M-202 0 Q-91 -89 -5 -167 Q-2 -170 2 -167 Q85 -91 202 0"
           fill="url(#grain)"
-          stroke="#ffe4a0"
+          stroke="#995515"
           strokeWidth="1.8"
         />
         <path
@@ -209,7 +304,7 @@ export function Hat() {
           rx="203"
           ry="54"
           fill="url(#inside)"
-          stroke="#ffdf9a"
+          stroke="#8e4e16"
           strokeWidth="3.5"
         />
         {range(21).map((i) => (
@@ -237,7 +332,7 @@ export function Hat() {
           ry="16"
           stroke="#d4a361"
           strokeWidth="2"
-          fill="#151a1f"
+          fill="#613619"
         />
         <ellipse
           rx="204"
@@ -249,28 +344,43 @@ export function Hat() {
         <path
           d="M-118 6 C-98 115 -19 150 116 7 C19 151 -79 179 -130 11Z"
           fill="url(#silk)"
-          stroke="#76e4ca"
+          stroke="#005b4a"
           strokeWidth="1"
         />
         <path
           d="M-125 9 C-92 125 0 154 116 7 M-117 7q-5-6-14 4M111 8q4-6 10-1"
           fill="none"
-          stroke="#a1f5d7"
+          stroke="#8ae2bc"
           opacity=".85"
         />
       </g>
       {nodes.map(({ x, y, t, I }) => (
         <g transform={`translate(${x} ${y})`} key={t}>
-          <circle r="27" fill="#102432" stroke="#355a63" />
-          <circle r="22" fill="#122633" stroke="#74d7c0" strokeWidth="1.2" />
-          <I x="-11" y="-11" size={22} color="#8fe5ce" strokeWidth={1.65} />
+          <rect
+            x="-19"
+            y="-19"
+            width="45"
+            height="45"
+            fill="#8a642e"
+            opacity=".18"
+          />
+          <rect
+            x="-23"
+            y="-23"
+            width="46"
+            height="46"
+            fill="#fffbed"
+            stroke="#b28a3c"
+            strokeWidth="1.4"
+          />
+          <I x="-11" y="-11" size={22} color="#006354" strokeWidth={1.65} />
           <text
-            y="47"
+            y="45"
             textAnchor="middle"
             fontSize="14"
             fontWeight="500"
-            fill="#dae6f2"
-            stroke="#0b1420"
+            fill="#22372e"
+            stroke="#ffefb8"
             strokeWidth="5"
             paintOrder="stroke"
           >
