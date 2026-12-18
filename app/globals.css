@@ -1424,12 +1424,18 @@ a.mentor-tile:hover,
 .mentor-detail .mentor-tile {
   border: 0;
 }
-.portrait {
+.mentor-mark {
   flex: 0 0 32%;
   max-width: 126px;
   aspect-ratio: 1;
-  background-image: url("/mentor-grid.webp");
-  background-size: 300% 200%;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--text);
+  font-weight: 700;
+  font-size: clamp(20px, 1.85vw, 27px);
+  line-height: 1;
+  letter-spacing: -0.055em;
   border: 2px solid #ef4653;
 }
 .mentor-bio {
@@ -1893,7 +1899,7 @@ dialog:has(.editor) .icon {
   .mentor-bio strong {
     font-size: 17px;
   }
-  .portrait {
+  .mentor-mark {
     max-width: 106px;
   }
   .editor {

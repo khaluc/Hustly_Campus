@@ -675,14 +675,9 @@ function People({
           ][i];
           const bio = (
             <>
-              <span
-                className="portrait"
-                aria-hidden="true"
-                style={{
-                  backgroundPosition:
-                    (i % 3) * 50 + "% " + (i < 3 ? 0 : 100) + "%",
-                }}
-              />
+              <span className="mentor-mark" aria-hidden="true">
+                hustly
+              </span>
               <span className="mentor-bio">
                 <strong>{m.name}</strong>
                 <b>{title}</b>
@@ -710,8 +705,7 @@ function People({
         })}
       </div>
       <small className="mentor-disclaimer">
-        Hồ sơ và ảnh minh họa cho phiên demo. Các mentor này không thuộc danh
-        sách giám khảo chính thức của HACK@HUSTLY.
+        Hồ sơ mentor giả lập, không đại diện cho ban giám khảo HACK@HUSTLY.
       </small>
     </>
   ) : (

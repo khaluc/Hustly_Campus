@@ -74,7 +74,11 @@ test("Ảnh tải từ máy, nhập trường ngoài danh mục và xem mentor t
   await p.goto("/onboarding");
   await p.locator("select[name=campus]").selectOption("other");
   await p.locator("[name=customSchool]").fill("Trường thử nghiệm");
-  await p.locator("input[type=file]").setInputFiles("public/mentor-grid.webp");
+  await p.locator("input[type=file]").setInputFiles({
+    name: "avatar.png",
+    mimeType: "image/png",
+    buffer: await p.locator(".face-grid button").nth(2).screenshot(),
+  });
   await expect(p.locator(".add-photo .face")).toBeVisible();
   await p.locator(".editor button.primary").click();
   await expect(p.locator(".identity")).toContainText("Trường thử nghiệm");
@@ -83,14 +87,12 @@ test("Ảnh tải từ máy, nhập trường ngoài danh mục và xem mentor t
     "style",
     /data:image\/webp/,
   );
-  await p.goto("/mentors");
-  await expect(p.locator(".portrait")).toHaveCount(6);
-  expect(
-    await p.evaluate(async () => {
-      const img = new Image();
-      img.src = "/mentor-grid.webp";
-      await img.decode();
-      return img.naturalWidth;
-    }),
-  ).toEqual(900);
+  for (const path of ["/mentors", "/", "/campus/hust"]) {
+    await p.goto(path);
+    const marks = p.locator(".mentor-mark");
+    await expect(marks).toHaveText(
+      Array(path === "/campus/hust" ? 2 : 6).fill("hustly"),
+    );
+    await expect(marks.first()).toHaveCSS("background-image", "none");
+  }
 });

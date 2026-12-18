@@ -220,7 +220,7 @@ Mở [Danh mục campus](http://localhost:3000/campus) hoặc chọn **Campus n�
 
 ### Hồ sơ sinh viên và HACK@HUSTLY 2026
 
-Giao diện hiện dùng nền đen than, chữ sáng, nút đỏ, điểm nhấn xanh ngọc và nón lá vàng. Tông màu và khung vuông theo yêu cầu giao diện mới. Hình minh họa sáu mentor trong `public/mentor-grid.webp` được tạo bằng AI, tên và vai trò giả lập. Đây không phải danh sách giám khảo của BTC.
+Giao diện hiện dùng nền đen than, chữ sáng, nút đỏ, điểm nhấn xanh ngọc và nón lá vàng. Tông màu và khung vuông theo yêu cầu giao diện mới. Khung đại diện của sáu mentor chỉ hiển thị chữ `hustly`. Tên và vai trò đều giả lập. Đây không phải danh sách giám khảo của BTC.
 
 - Mở [Cuộc thi](http://localhost:3000/hack), chọn Enhance, Expand hoặc Pivot. Bấm **Xem ý tưởng → Lưu vào hồ sơ**. Các ý tưởng và độ khó là gợi ý của prototype. Ba hướng dự thi lấy từ [booklet của BTC](https://drive.google.com/file/d/1c0gS0M9x1d6NrGTUlyJoeAMXlENXf0Ih/view?usp=sharing).
 - Mở [Tạo hồ sơ](http://localhost:3000/onboarding) hoặc chọn **Sinh viên → Hồ sơ của tôi → Sửa hồ sơ**. Có thể chọn avatar pixel, tên viết tắt hoặc ảnh JPG, PNG, WebP tối đa 5 MB. Ảnh được cắt vuông 256 px trong trình duyệt. Chọn tối đa 8 kỹ năng và bật tìm đội nếu muốn. Khi thiếu tên trường, chọn **Trường khác**. Tên nhập tay chỉ lưu trong hồ sơ.
