@@ -26,6 +26,7 @@ export const answerSchema = z
       "teams",
       "events",
       "campus",
+      "competitions",
       "hack",
       "organizer",
       "me",
@@ -37,6 +38,7 @@ export const destinations = {
   teams: "Tìm đồng đội",
   events: "Xem workshop",
   campus: "Tra cứu trường",
+  competitions: "Xem tất cả cuộc thi",
   hack: "Xem HACK@HUSTLY",
   organizer: "Mở AI Event Studio",
   me: "Mở hồ sơ",
@@ -45,11 +47,13 @@ const replies = {
   mentors:
     "Vào mục Mentor, lọc theo chuyên môn và xem lịch trước khi gửi yêu cầu cố vấn. Phản hồi sẽ xuất hiện trong hồ sơ.",
   teams:
-    "Mở Dự án để xem các đội đang tìm thành viên. Bạn có thể chọn một hướng thi, lưu ý tưởng và gửi yêu cầu vào đội phù hợp.",
+    "Mở Tìm đội để xem gợi ý theo mục tiêu, kỹ năng và lịch rảnh. Chọn Mời vào đội hoặc Đồng ý ghép đội. Khi cả hai đồng ý, chọn Mở đội để xem thành viên.",
   events:
     "Vào Workshop, chọn chủ đề và lọc các buổi đang mở. Đăng ký bằng vai sinh viên để nhận vé cho hoạt động nội bộ.",
   campus:
     "Tìm trường theo tên, mã hoặc tỉnh thành trong Campus. Mở trang của trường để xem hoạt động và tham gia.",
+  competitions:
+    "Vào Cuộc thi để tìm theo chủ đề hoặc trường. Chọn Đang mở để xem những cuộc thi còn nhận đăng ký trên Campus.",
   hack: "HACK@HUSTLY 2026 có ba hướng Enhance, Expand và Pivot. Vào trang cuộc thi để xem đề bài, lịch thi và lưu ý tưởng vào hồ sơ.",
   organizer:
     "Chọn Soạn workshop, nhập chủ đề, đối tượng, thời lượng và quy mô. Kiểm tra các trường trong AI Event Studio trước khi tạo và duyệt bản nháp.",
@@ -70,13 +74,15 @@ export function localAnswer(text: string): z.infer<typeof answerSchema> {
       ? "organizer"
       : /tim doi|dong doi|tham gia doi|du an|team|ghep doi/.test(q)
         ? "teams"
-        : /hack hustly|hackathon|cuoc thi|track|expand|pivot|enhance/.test(q)
+        : /hack hustly|track|expand|pivot|enhance/.test(q)
           ? "hack"
-          : /ho so|ky nang|check in|minh chung|avatar/.test(q)
-            ? "me"
-            : /dai hoc|hoc vien|campus|tim truong/.test(q)
-              ? "campus"
-              : "events";
+          : /hackathon|cuoc thi|business case/.test(q)
+            ? "competitions"
+            : /ho so|ky nang|check in|minh chung|avatar/.test(q)
+              ? "me"
+              : /dai hoc|hoc vien|campus|tim truong/.test(q)
+                ? "campus"
+                : "events";
   const mentor =
     page === "mentors" &&
     assistantContext.mentors.find(([, topic, skill]) =>

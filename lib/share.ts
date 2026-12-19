@@ -3,7 +3,7 @@ import { z } from "zod";
 import { briefSchema, planSchema, publish, type Activity } from "./model";
 
 // Only fields shown on a published page may travel with a public link.
-// Fragments stay in the browser. There is no backend for cross-device attendance.
+// The same public snapshot can be persisted for cross-device attendance.
 const briefKeys = [
   "topic",
   "goal",
@@ -31,9 +31,9 @@ function encode(values: unknown[]) {
     .replaceAll("/", "_")
     .replace(/=+$/, "");
 }
-export function fragment(e: Activity) {
+export function fragment(e: Activity, includeSeed = false) {
   if (
-    /^hd-\d+$/.test(e.id) ||
+    (!includeSeed && /^hd-\d+$/.test(e.id)) ||
     e.origin !== "internal" ||
     e.status !== "published"
   )
@@ -45,7 +45,7 @@ export function fragment(e: Activity) {
 }
 export function fromLink(id: string, hash: string) {
   if (
-    !/^[a-z0-9-]{1,64}-[a-f0-9]{8}$/.test(id) ||
+    !/^(?:[a-z0-9-]{1,64}-[a-f0-9]{8}|hd-\d+)$/.test(id) ||
     !/^#workshop=[A-Za-z0-9_-]{8,48000}$/.test(hash)
   )
     return;

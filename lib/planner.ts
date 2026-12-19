@@ -4,6 +4,8 @@ import {
   organizers,
   slug,
   initialBrief,
+  eventTypes,
+  isContest,
   planSchema,
   future,
   dateText,
@@ -17,7 +19,12 @@ import { localOutline } from "./assistant";
 
 export const requestSchema = z
   .object({
-    kind: z.enum(["Workshop", "Cuộc thi"]),
+    kind: z.enum(eventTypes),
+    funds: z.number().int().min(0).max(1_000_000_000).optional(),
+    size: z.number().int().min(1).max(2000).optional(),
+    objective: z.string().trim().min(2).max(160).optional(),
+    format: z.enum(["Trực tiếp", "Trực tuyến"]).optional(),
+    contribution: z.string().trim().min(1).max(240).optional(),
     city: z.string().refine((c) => locations.includes(c)),
     text: z.string().trim().min(2).max(600),
   })
@@ -43,7 +50,7 @@ export function requestedCity(text: string) {
     q.includes(" " + slug(c).replaceAll("-", " ") + " "),
   );
 }
-function theme(text: string) {
+export function theme(text: string) {
   const q = slug(text).replaceAll("-", " ");
   if (/marketing|kinh doanh|tai chinh|khoi nghiep|thuong mai|ban hang/.test(q))
     return {
@@ -111,7 +118,7 @@ export function scheduleFor(b: Brief) {
   const close = b.closeAt || new Date(start).toISOString();
   const day = (days: number) =>
     dateText(new Date(start - days * 86400000).toISOString());
-  const contest = b.eventType === "Cuộc thi";
+  const contest = isContest(b.eventType);
   return [
     [
       day(contest ? 28 : 14),
@@ -145,15 +152,25 @@ export function makeDraft(
   generated?: z.infer<typeof generatedSchema>,
 ) {
   const { text, kind, city } = input,
-    contest = kind === "Cuộc thi";
+    contest = isContest(kind);
   const outline = localOutline(
-    text.replace(/^.*?(?:cuộc thi|hackathon)\s*(?:về\s+)?/iu, ""),
+    text.replace(
+      /^.*?(?:cuộc thi|hackathon|business case competition|talkshow|bootcamp)\s*(?:về\s+)?/iu,
+      "",
+    ),
   );
-  const school = schools(city, text)[0],
+  const school = schools(
+      city,
+      kind === "Business Case Competition" ? "kinh doanh " + text : text,
+    )[0],
     t = theme(text);
   const capacity =
-    outline.capacity ?? generated?.capacity ?? (contest ? 120 : 60);
+    input.size ??
+    outline.capacity ??
+    generated?.capacity ??
+    (contest ? 120 : 60);
   const format =
+    input.format ??
     outline.format ??
     generated?.format ??
     (capacity > 150 ? "Trực tuyến" : "Trực tiếp");
@@ -166,7 +183,17 @@ export function makeDraft(
     format === "Trực tuyến" ? 19 : contest ? 9 : 14,
   );
   const duration =
-    outline.duration ?? generated?.duration ?? (contest ? 240 : 120);
+    outline.duration ??
+    generated?.duration ??
+    (kind === "Hackathon"
+      ? 480
+      : kind === "Talkshow"
+        ? 90
+        : kind === "Bootcamp"
+          ? 360
+          : contest
+            ? 240
+            : 120);
   const topic =
     /chatbot/i.test(text) && /^ai$/i.test(outline.topic)
       ? "Xây chatbot AI"
@@ -174,6 +201,7 @@ export function makeDraft(
   const b: Brief = {
     ...initialBrief(),
     eventType: kind,
+    budget: input.funds == null ? "" : String(input.funds),
     topic,
     capacity,
     format,
@@ -182,7 +210,12 @@ export function makeDraft(
     closeAt: new Date(
       Date.parse(start + ":00+07:00") - (contest ? 3 : 1) * 86400000,
     ).toISOString(),
-    goal: generated?.goal ?? "Hoàn thành " + t.product,
+    goal:
+      input.objective ??
+      generated?.goal ??
+      (kind === "Talkshow"
+        ? "Trao đổi với diễn giả và xác định một bước tiếp theo"
+        : "Hoàn thành " + t.product),
     audience: generated?.audience ?? outline.audience,
     level: outline.level ?? "Nhập môn",
     organizerId: organizers.find((o) => o.campus.id === school.id)!.id,
@@ -203,15 +236,60 @@ export function makeDraft(
   return {
     brief: b,
     plan,
-    notes: generated?.preparation ?? operations(b),
+    notes: [
+      input.contribution &&
+        "Nguồn lực được đề xuất, cần xác nhận · " + input.contribution,
+      generated?.preparation ?? operations(b),
+    ]
+      .filter(Boolean)
+      .join("\n"),
     mode: generated ? "AI" : "Chế độ mô phỏng",
   };
 }
 export function samplePlan(b: Brief): Plan {
   const t = theme(b.topic),
-    contest = b.eventType === "Cuộc thi",
+    contest = isContest(b.eventType),
     dur = b.duration;
   const [a, c, d] = [0.12, 0.33, 0.78].map((v) => Math.round(v * dur));
+  if (b.eventType === "Talkshow")
+    return {
+      ...fallback(b),
+      summary: `Gặp gỡ diễn giả về ${b.topic}, nghe câu chuyện thực tế và đặt câu hỏi về ${b.goal}.`,
+      agenda: `0–${a} phút · Giới thiệu khách mời và thăm dò khán giả\n${a}–${c} phút · Câu chuyện nghề nghiệp\n${c}–${d} phút · Tọa đàm về ${b.topic}\n${d}–${dur} phút · Hỏi đáp và tổng kết`,
+      prerequisites: "Chuẩn bị một câu hỏi để trao đổi với diễn giả.",
+      outcomes: b.goal,
+      promo:
+        "Tham gia tọa đàm về " +
+        b.topic +
+        " và đặt câu hỏi trực tiếp cho khách mời.",
+      next: "Đăng ký một buổi cố vấn theo chủ đề vừa trao đổi.",
+    };
+  if (b.eventType === "Business Case Competition")
+    return {
+      ...fallback(b),
+      summary:
+        "Giải quyết tình huống kinh doanh về " +
+        b.topic +
+        " với bộ dữ liệu giả lập và ngân sách giới hạn.",
+      agenda: `0–${a} phút · Giao đề và dữ liệu\n${a}–${c} phút · Phân tích khách hàng và tài chính\n${c}–${d} phút · Lập phương án và nộp bản trình bày qua biểu mẫu BTC\n${d}–${dur} phút · Bảo vệ trước hội đồng`,
+      prerequisites:
+        "Đội 3–5 người, tối đa 10 trang trình bày. Trích nguồn và nêu rõ giả định.",
+      outcomes:
+        "100 điểm gồm phân tích 30, chiến lược 30, tính khả thi tài chính 25 và phản biện 15. Ưu tiên điểm phân tích khi hòa.",
+      mentorCriteria:
+        "Chuyên gia chiến lược hoặc tài chính, chấm độc lập và khai báo xung đột lợi ích.",
+      promo:
+        "Cùng đội của bạn giải bài toán kinh doanh về " +
+        b.topic +
+        " và bảo vệ chiến lược trước hội đồng.",
+    };
+  if (b.eventType === "Bootcamp")
+    return {
+      ...fallback(b),
+      summary: "Khóa thực hành chuyên sâu trong một ngày về " + b.topic + ".",
+      agenda: `0–${a} phút · Kiểm tra đầu vào và cài công cụ\n${a}–${c} phút · Học qua ví dụ\n${c}–${d} phút · Làm dự án theo nhóm, nghỉ giữa phiên và nhận góp ý\n${d}–${dur} phút · Trình bày, đánh giá và lên kế hoạch tự học`,
+      outcomes: "Hoàn thành " + t.product + " và nhận nhận xét theo nhóm.",
+    };
   return {
     ...fallback(b),
     title:
@@ -240,7 +318,7 @@ export function samplePlan(b: Brief): Plan {
 }
 export const kindLabel = (b: Brief) => b.eventType || "Workshop";
 export function operations(b: Brief) {
-  const contest = b.eventType === "Cuộc thi";
+  const contest = isContest(b.eventType);
   return `Phụ trách chương trình · Chuẩn bị đề bài ${b.topic}, tài liệu mẫu và phiếu phản hồi.\nNhân sự · 1 điều phối, ${Math.ceil(b.capacity / 30)} trợ giảng, 2 người check-in${contest ? ", 3 giám khảo và 1 thư ký tổng hợp điểm" : ""}.\nKỹ thuật · ${b.format === "Trực tuyến" ? "Thử quyền chia sẻ, phòng nhóm và đường dẫn dự phòng." : "Kiểm tra máy chiếu, micro, Wi-Fi, ổ điện và lối ra. Chuẩn bị phòng họp trực tuyến nếu đổi địa điểm."}\n${contest ? "Nhận bài qua biểu mẫu do BTC cấp. Khóa biểu mẫu khi hết giờ và lưu bản sao. Dự kiến trao 1 giải nhất và 2 giải khuyến khích, chờ duyệt kinh phí." : "Gửi tài liệu trước một ngày. Thu bài thực hành và khảo sát cuối buổi."}`;
 }
 export function partners(b: Brief) {
@@ -289,11 +367,12 @@ export function partners(b: Brief) {
     url: school.website,
   };
   const onsite = b.format === "Trực tiếp",
-    contest = b.eventType === "Cuộc thi";
+    contest = isContest(b.eventType);
   const costs = [
     ["Phòng và kỹ thuật", onsite ? 1500000 : 500000],
     ["Học liệu và nước uống", b.capacity * (onsite ? 30000 : 10000)],
-    ["Truyền thông và diễn giả", 1500000],
+    ["Truyền thông", 500000],
+    ["Diễn giả và giám khảo (dự trù ban đầu)", 1000000],
     ["Giải thưởng", contest ? 3000000 : 0],
   ] as const;
   const total = costs.reduce((sum, [, cost]) => sum + cost, 0);
@@ -322,9 +401,18 @@ export function partners(b: Brief) {
     prospect +
     "\n" +
     t.gift +
-    ".\nGói đồng hành · " +
-    money(Math.round(total / 2)) +
-    " hoặc hiện vật tương đương, ghi nhận trên poster sau khi đồng ý.\nGói chuyên môn · 1 chuyên gia và 1 buổi góp ý. Gửi báo cáo tổng hợp, không chia sẻ dữ liệu sinh viên.";
+    ".\nĐề nghị theo phần ngân sách còn thiếu hoặc hiện vật phù hợp. Chỉ công bố quyền lợi đã thỏa thuận. Gửi báo cáo tổng hợp, không chia sẻ dữ liệu sinh viên.";
   const message = `Kính gửi ${club || "đơn vị phụ trách hoạt động sinh viên"} – ${school.name},\nNhóm Hustly Campus mong phối hợp tổ chức ${kindLabel(b).toLowerCase()} “${b.topic}” vào ${hour(b.start + ":00+07:00")} ngày ${dateText(b.start + ":00+07:00")} cho ${b.capacity} người. Mục tiêu là ${b.goal}. Nhờ anh/chị kết nối đầu mối chuyên môn, hỗ trợ truyền thông và xác nhận khả năng bố trí ${b.location}. Xin cảm ơn!`;
-  return { school, channel, club, url, clubUrl, budget, sponsor, message };
+  return {
+    school,
+    channel,
+    club,
+    url,
+    clubUrl,
+    budget,
+    sponsor,
+    message,
+    estimate: Math.round(total * 1.1),
+    costs,
+  };
 }

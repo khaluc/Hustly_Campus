@@ -16,20 +16,24 @@ import {
   peers,
   pending,
   rankPeers,
+  teamLimit,
+  teamNeeds,
   reasons,
   type Connections,
 } from "@/lib/peers";
 import { campuses, type Profile } from "@/lib/model";
 import { useApp } from "./ui";
-import { Avatar } from "./Profile";
+import { Avatar, Onboarding } from "./Profile";
+import { TeamButton } from "./MyTeam";
 
 export function Match() {
   const { s, goStudent } = useApp();
-  if (s.role !== "student" || !s.profile)
+  if (!s.profile) return <Onboarding forMatch />;
+  if (s.role !== "student")
     return (
       <div className="narrow stack">
-        <h1>Ghép đội</h1>
-        <p>Hoàn thành hồ sơ sinh viên để tìm người cùng ý tưởng.</p>
+        <h1>Tìm đội</h1>
+        <p>Chuyển sang vai sinh viên để xem gợi ý đồng đội của bạn.</p>
         <button
           className="btn primary self-start"
           onClick={() => goStudent("/match")}
@@ -45,7 +49,7 @@ export function MatchLink() {
   return (
     <button className="btn primary" onClick={() => goStudent("/match")}>
       <UsersRound />
-      Ghép đội{" "}
+      Tìm đội với AI{" "}
       {s.role === "student" &&
       s.profile?.looking &&
       pending(s.matching).length > 0
@@ -57,20 +61,35 @@ export function MatchLink() {
 function Finder({ p }: { p: Profile }) {
   const { s, update } = useApp();
   const c = s.matching ?? emptyConnections();
-  const key = JSON.stringify(peerInput(p)),
-    ranking = key === c.ranking?.key ? c.ranking : undefined;
-  const [offset, move] = useState(0),
+  const needs = teamNeeds(p, c);
+  const full = c.matched.length >= teamLimit - 1;
+  const [temporary, setTemporary] = useState<Connections["ranking"]>();
+  const key = JSON.stringify(peerInput(p, needs));
+  const ranking =
+    key === c.ranking?.key && c.ranking.mode === "AI"
+      ? c.ranking
+      : temporary?.key === key
+        ? temporary
+        : undefined;
+  const [browsed, browse] = useState(""),
     [active, select] = useState(""),
     [message, type] = useState(""),
     [notice, say] = useState("");
-  const ordered = rankPeers(p, ranking?.ids);
+  const ordered = rankPeers(p, ranking?.ids, needs);
   const pool = ordered.filter(
     (x) => ![...c.sent, ...c.passed, ...c.matched].includes(x.id),
   );
-  const peer = pool[offset % pool.length];
+  const offset = Math.max(
+    0,
+    pool.findIndex((x) => x.id === browsed),
+  );
+  const peer = pool[offset];
+  function nextPeer() {
+    browse(pool[(offset + 1) % pool.length].id);
+  }
   const received = pending(c);
   const chosen = peers.find(
-    (x) => x.id === (active || c.matched[0]) && c.matched.includes(x.id),
+    (x) => x.id === (c.matched.includes(active) ? active : c.matched[0]),
   );
   function change(fn: (state: Connections) => void) {
     update((d) => {
@@ -78,10 +97,10 @@ function Finder({ p }: { p: Profile }) {
     });
   }
   useEffect(() => {
-    if (!p.looking || ranking) return;
+    if (!p.looking || full || ranking) return;
     const ctrl = new AbortController();
     async function load() {
-      let ids = rankPeers(p).map((x) => x.id),
+      let ids = rankPeers(p, [], needs).map((x) => x.id),
         mode = "Chế độ mô phỏng";
       try {
         const r = await fetch("/api/ai/peers", {
@@ -102,11 +121,20 @@ function Finder({ p }: { p: Profile }) {
         }
       } catch {}
       if (ctrl.signal.aborted) return;
+      if (mode !== "AI") {
+        setTemporary({ ids, key, mode });
+        return;
+      }
       update((d) => {
         if (
           d.role === "student" &&
           d.profile?.looking &&
-          JSON.stringify(peerInput(d.profile)) === key
+          JSON.stringify(
+            peerInput(
+              d.profile,
+              teamNeeds(d.profile, d.matching ?? emptyConnections()),
+            ),
+          ) === key
         )
           (d.matching ??= emptyConnections()).ranking = { ids, key, mode };
       });
@@ -115,12 +143,15 @@ function Finder({ p }: { p: Profile }) {
     return () => ctrl.abort();
     // Reload suggestions only when the learning profile changes, not on each message.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, !!ranking, p.looking]);
+  }, [key, !!ranking, p.looking, full]);
   function decide(x: Peer, yes: boolean) {
+    if (full || !pool.some((candidate) => candidate.id === x.id)) return;
     change((d) => {
       if (!yes) d.passed.push(x.id);
-      else if (x.invited) d.matched.push(x.id);
-      else d.sent.push(x.id);
+      else if (x.invited) {
+        d.matched.push(x.id);
+        if (d.matched.length >= teamLimit - 1) d.sent = [];
+      } else d.sent.push(x.id);
     });
     if (yes && x.invited) {
       select(x.id);
@@ -130,10 +161,14 @@ function Finder({ p }: { p: Profile }) {
       !yes
         ? "Đã bỏ qua " + x.name
         : x.invited
-          ? "Đã ghép với " + x.name + ". Bạn có thể nhắn tin."
+          ? "Đã ghép với " +
+            x.name +
+            (c.matched.length === teamLimit - 2 && c.sent.length
+              ? ". Đội đã đủ người, các lời mời đang chờ đã được thu hồi."
+              : ". Bạn có thể nhắn tin.")
           : "Đã gửi lời mời demo cho " + x.name,
     );
-    move(0);
+    browse("");
   }
   const actions = (x: Peer) => (
     <div className="row match-actions">
@@ -151,23 +186,45 @@ function Finder({ p }: { p: Profile }) {
     <div className="match-page">
       <div className="between pagehead">
         <div className="stack">
-          <span className="eyebrow">
-            <Sparkles size={17} /> HUSTLY MATCH
-          </span>
-          <h1>Ghép đội</h1>
-          <p>
-            Tìm người cùng mục tiêu. Khi cả hai đồng ý, bạn có thể nhắn tin.
-          </p>
+          <h1>Tìm đội</h1>
+          <p>Gợi ý theo mục tiêu, lịch rảnh và kỹ năng đội còn thiếu.</p>
         </div>
-        <a className="btn" href="/onboarding?next=/match">
-          Sửa hồ sơ
-        </a>
+        <div className="row finder-tools">
+          <TeamButton
+            finder
+            onEdit={() => browse("")}
+            onLeave={() => {
+              browse("");
+              select("");
+              type("");
+              say("Bạn đã rời đội.");
+            }}
+          />
+          <a className="link" href="/onboarding?next=/match">
+            Sửa hồ sơ
+          </a>
+        </div>
       </div>
+      {(p.looking || chosen) && (
+        <a className="mobile-inbox-link link" href="#loi-moi">
+          {chosen ? "Tin nhắn" : "Lời mời"}{" "}
+          {!full && received.length > 0 ? "· " + received.length + " mới" : ""}{" "}
+          ↓
+        </a>
+      )}
       <div className="match-grid">
         <div>
-          {!p.looking ? (
+          {full ? (
             <div className="panel stack">
-              <h2>Bật tìm đồng đội</h2>
+              <h2>Đội đã đủ 3 thành viên</h2>
+              <p>
+                Bạn có thể xem thành viên trong Mở đội và nhắn tin với từng
+                người.
+              </p>
+            </div>
+          ) : !p.looking ? (
+            <div className="panel stack">
+              <h2>Gợi ý đồng đội đang tạm dừng</h2>
               <p>
                 Dùng mục tiêu, kỹ năng, ngành, trường, hướng thi và lịch rảnh để
                 xếp gợi ý. Tên, ảnh, liên hệ, tiểu sử và tin nhắn ở lại trên
@@ -181,30 +238,37 @@ function Finder({ p }: { p: Profile }) {
                   })
                 }
               >
-                Bắt đầu ghép đội
+                Bật gợi ý với AI
               </button>
             </div>
           ) : peer ? (
             <section className="peer-card" aria-label="Gợi ý đồng đội">
               <div className="peer-cover">
                 <div className="between">
-                  <span>{ranking ? ranking.mode : "Đang xếp theo hồ sơ…"}</span>
+                  <span className="row">
+                    <Sparkles size={16} />
+                    {ranking
+                      ? ranking.mode === "AI"
+                        ? "AI đề xuất"
+                        : "Chế độ mô phỏng"
+                      : "Đang xếp theo hồ sơ…"}
+                  </span>
                   <strong>
-                    {(offset % pool.length) + 1} / {pool.length}
+                    {offset + 1} / {pool.length}
                   </strong>
                 </div>
                 <button
                   className="peer-next"
                   aria-label="Xem gợi ý tiếp theo"
                   disabled={pool.length < 2}
-                  onClick={() => move((i) => i + 1)}
+                  onClick={nextPeer}
                 >
                   <Avatar id={peer.avatar} name={peer.name} />
                 </button>
                 <button
                   className="plain link"
                   disabled={pool.length < 2}
-                  onClick={() => move((i) => i + 1)}
+                  onClick={nextPeer}
                 >
                   Xem người tiếp theo <ArrowRight size={16} />
                 </button>
@@ -220,9 +284,11 @@ function Finder({ p }: { p: Profile }) {
                 <strong>{peer.skills}</strong>
                 <p>“{peer.idea}”</p>
                 <div className="row plan-facts">
-                  {reasons(p, peer).map((r) => (
-                    <b key={String(r)}>{r}</b>
-                  ))}
+                  {reasons(p, peer, needs)
+                    .slice(0, 3)
+                    .map((r) => (
+                      <b key={String(r)}>{r}</b>
+                    ))}
                 </div>
                 <small>
                   {peer.goal} · {peer.track} · {peer.time}
@@ -236,7 +302,7 @@ function Finder({ p }: { p: Profile }) {
               <p>Kiểm tra các lời mời và trò chuyện với người đã ghép.</p>
             </div>
           )}
-          {p.looking && (
+          {p.looking && !full && (
             <div className="between mt-4">
               {!!c.passed.length && (
                 <button
@@ -245,7 +311,7 @@ function Finder({ p }: { p: Profile }) {
                     change((d) => {
                       d.passed = [];
                     });
-                    move(0);
+                    browse("");
                     say("");
                   }}
                 >
@@ -266,17 +332,15 @@ function Finder({ p }: { p: Profile }) {
             </div>
           )}
         </div>
-        <div className="stack match-inbox">
+        <div className="stack match-inbox" id="loi-moi">
           {notice && (
             <b className="mint" role="status">
               {notice}
             </b>
           )}
-          <h2>Tin nhắn</h2>
-          {!chosen ? (
-            <p>Chưa có kết nối. Đồng ý một lời mời để mở cuộc trò chuyện.</p>
-          ) : (
+          {chosen && (
             <>
+              <h2>Tin nhắn</h2>
               <div className="row switcher">
                 {c.matched.map((id) => {
                   const x = peers.find((v) => v.id === id)!;
@@ -332,35 +396,29 @@ function Finder({ p }: { p: Profile }) {
               </form>
             </>
           )}
-          <hr />
-          <div className="between">
-            <h2>Lời mời</h2>
-            <b className="mint">
-              {p.looking ? received.length : 0} cần trả lời
-            </b>
-          </div>
-          {p.looking &&
-            received.map((x) => (
-              <div className="invite" key={x.id}>
-                <Avatar id={x.avatar} />
-                <div>
-                  <strong>{x.name}</strong>
-                  <p>
-                    {x.goal} · {x.track}
-                  </p>
-                </div>
-                {actions(x)}
+          {chosen && <hr />}
+          {!full && p.looking && (
+            <>
+              <div className="between">
+                <h2>Lời mời</h2>
+                <b className="mint">{received.length} cần trả lời</b>
               </div>
-            ))}
-          {(!p.looking || !received.length) && (
-            <p>
-              {p.looking
-                ? "Đã xử lý hết lời mời."
-                : "Bật tìm đội để xem lời mời."}
-            </p>
+              {received.map((x) => (
+                <div className="invite" key={x.id}>
+                  <Avatar id={x.avatar} />
+                  <div>
+                    <strong>{x.name}</strong>
+                    <p>
+                      {x.goal} · {x.track}
+                    </p>
+                  </div>
+                  {actions(x)}
+                </div>
+              ))}
+              {!received.length && <p>Đã xử lý hết lời mời.</p>}
+            </>
           )}
-          <h3>Đã gửi</h3>
-          {!c.sent.length && <p>Chưa có lời mời đang chờ.</p>}
+          {!!c.sent.length && <h3>Đã gửi</h3>}
           {c.sent.map((id) => {
             const x = peers.find((v) => v.id === id)!;
             return (
@@ -377,7 +435,7 @@ function Finder({ p }: { p: Profile }) {
                       d.sent = d.sent.filter((v) => v !== id);
                     });
                     say("Đã thu hồi lời mời");
-                    move(0);
+                    browse("");
                   }}
                 >
                   Thu hồi
@@ -385,6 +443,9 @@ function Finder({ p }: { p: Profile }) {
               </div>
             );
           })}
+          <a className="link" href="/teams">
+            Xem đội dự án đang tuyển →
+          </a>
           <small>
             Hồ sơ và lời mời giả lập. Tin nhắn chỉ lưu trên trình duyệt này.
             Không gửi thông tin liên hệ thật.

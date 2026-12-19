@@ -1,4 +1,36 @@
 # HUSTLY CAMPUS
+
+**[Mở prototype](https://hustly-campus.vercel.app/) · [Thử lập kế hoạch](https://hustly-campus.vercel.app/try) · [Tìm cuộc thi](https://hustly-campus.vercel.app/competitions) · [Tìm đồng đội](https://hustly-campus.vercel.app/match)**
+
+Hustly Campus giúp CLB lập kế hoạch, tìm nguồn lực và mở đăng ký sự kiện. Sinh viên có thể nhận vé, tìm đồng đội và lưu minh chứng sau khi tham dự. Đây là prototype Track 02 – Expand cho HACK@HUSTLY 2026.
+
+## Dùng thử trong trình duyệt
+
+Không cần tài khoản hay mật khẩu. Dùng thông tin giả lập khi thử.
+
+1. Chọn **Tổ chức cùng Hustly → Dùng ví dụ → Tạo kế hoạch và poster**. Xem phần đối tác và dự toán, sửa nội dung, duyệt và công bố.
+2. Trong **Quảng bá**, mở liên kết đăng ký. Chọn **Đăng ký với vai sinh viên**, điền hồ sơ mẫu rồi xác nhận để nhận vé.
+3. Dùng **Chuyển vai demo** ở chân trang để quay lại **CLB / BTC → Quản lý** và điểm danh. Chuyển về sinh viên để xem minh chứng và thử **Tìm đội**.
+
+Khi chạy không có cơ sở dữ liệu, hãy thực hiện các bước trên cùng trình duyệt. Không có email hay giao dịch tài trợ thật. Muốn làm lại, chọn **Chuyển vai demo → Vai khác và đặt lại demo → Đặt lại demo**.
+
+## Chạy từ GitHub
+
+Dùng Node.js 24 và npm 11. Chạy các lệnh sau rồi mở [localhost:3000](http://localhost:3000).
+
+```sh
+git clone https://github.com/khaluc/Hustly_Campus.git
+cd Hustly_Campus
+npm ci
+npm run dev
+```
+
+Không bắt buộc tạo tệp môi trường. Để bật AI hoặc đồng bộ vé, sao chép `.env.example` thành `.env.local` và điền cấu hình máy chủ của bạn. Khi thiếu khóa hoặc AI không trả về kết quả hợp lệ, giao diện ghi rõ chế độ mô phỏng. Xem [Implementation Status](#implementation-status) để cấu hình PostgreSQL, chạy migration và kiểm thử.
+
+Các mục 1–14 bên dưới giữ lại đặc tả ban đầu. [Implementation Status](#implementation-status) mô tả bản hiện tại và giới hạn của demo.
+
+---
+
 > Mở cánh cửa cơ hội từ từng giảng đường. Build. Grow. Reach.
 
 **HACK@HUSTLY 2026 — Track 02: Expand | Đội Cá voi xanh**
@@ -13,13 +45,13 @@ HustlySpace giúp người trẻ tìm cuộc thi, đồng đội và hỗ trợ 
 
 **Giả thuyết vấn đề:** nhiều sinh viên chưa biết HustlySpace hoặc chưa sẵn sàng thi; họ khám phá cơ hội qua CLB, giảng viên, bạn bè và fanpage. Cần kiểm chứng bằng phỏng vấn sinh viên, CLB và BTC, không trình bày như kết quả khảo sát đã có.
 
-**Giải pháp:** mạng lưới tăng trưởng qua trường đại học, CLB, đại sứ, workshop, mentor và hoạt động thực chiến. Đưa HustlySpace đến nơi sinh viên đang sinh hoạt; chuyển người tham dự thành builder, thành viên đội và người dùng quay lại. Không biến sản phẩm thành LMS hay mạng xã hội chung chung.
+**Giải pháp:** mạng lưới tăng trưởng qua trường đại học, CLB, workshop, mentor và hoạt động thực chiến. Đưa HustlySpace đến nơi sinh viên đang sinh hoạt; chuyển người tham dự thành builder, thành viên đội và người dùng quay lại. Không biến sản phẩm thành LMS hay mạng xã hội chung chung.
 
 ## 2. Định vị và vòng lặp giá trị
 
 Discover → Connect → Learn → Build → Grow → Give back.
 
-CLB tạo workshop → chia sẻ link/QR ra fanpage, nhóm trường → sinh viên xem công khai → đăng ký nhanh → tham dự/check-in → nhận gợi ý cơ hội và mentor → ghép đội → tham gia cuộc thi hoặc dự án → thêm minh chứng vào profile → chia sẻ thành tích/mời bạn → cựu thí sinh trở thành mentor hoặc đại sứ → tạo hoạt động mới.
+CLB tạo workshop → chia sẻ link/QR ra fanpage, nhóm trường → sinh viên xem công khai → đăng ký nhanh → tham dự/check-in → nhận gợi ý cơ hội và mentor → ghép đội → tham gia cuộc thi hoặc dự án → thêm minh chứng vào profile → chia sẻ thành tích/mời bạn → cựu thí sinh trở thành mentor hoặc thành viên BTC → tạo hoạt động mới.
 
 Hustly Campus bổ sung nguồn người dùng cho core HustlySpace và tận dụng profile, dự án, ghép đội, dashboard BTC. Cuộc thi có thể được tổ chức nội bộ hoặc dẫn tới trang đăng ký chính thức bên ngoài. Không giả định có API riêng tư của HustlySpace.
 
@@ -73,13 +105,12 @@ Giữ cấu trúc quen thuộc của HustlySpace: Trang chủ/Khám phá, Dự �
 | Khách | Xem campus, workshop, mentor, cơ hội công khai; không phải đăng nhập để đọc |
 | Sinh viên | Onboarding, đăng ký, check-in, lưu cơ hội, yêu cầu mentor, tìm đội, profile, mời bạn |
 | CLB/BTC | Tạo hoạt động, duyệt AI draft, xuất link/QR, quản lý đăng ký/check-in, báo cáo nguồn user |
-| Đại sứ | Link giới thiệu riêng, nhiệm vụ cộng đồng, theo dõi chuyển đổi tổng hợp, gửi đề xuất hoạt động |
 | Mentor | Hồ sơ chuyên môn, lịch rảnh, nhận/từ chối yêu cầu, phản hồi buổi cố vấn |
 | Nhà trường | Quản lý campus và CLB được xác minh, xem thống kê tổng hợp |
 | Doanh nghiệp/nhà tài trợ | Đề xuất workshop, tài nguyên, tài trợ, bài toán thực tế; báo cáo tác động tổng hợp |
 | Admin | Duyệt tổ chức, sự kiện, báo cáo vi phạm, kiểm soát dữ liệu demo |
 
-Không cho đại sứ hoặc nhà tài trợ xem thông tin liên hệ cá nhân của sinh viên nếu chưa được phép. Mentor và CLB có trạng thái xác minh rõ. Không dùng referral để spam hoặc thưởng cho tài khoản ảo.
+Không cho nhà tài trợ xem thông tin liên hệ cá nhân của sinh viên nếu chưa được phép. Mentor và CLB có trạng thái xác minh rõ. Không dùng referral để spam hoặc thưởng cho tài khoản ảo.
 
 ## 6. Đặc tả màn hình
 
@@ -96,7 +127,6 @@ Không cho đại sứ hoặc nhà tài trợ xem thông tin liên hệ cá nhâ
 | `/teams` | Tìm đội | Xem kỹ năng thiếu, gửi yêu cầu tham gia, chấp nhận/từ chối |
 | `/organizer` | BTC dashboard | Sự kiện, đăng ký, check-in, referral analytics |
 | `/organizer/new` | AI Event Studio | Nhập brief, tạo bản nháp, sửa, duyệt, công bố demo |
-| `/ambassador` | Đại sứ | Nhiệm vụ, link/QR, số chuyển đổi, đề xuất workshop |
 | `/partners` | Đối tác | Xem gói dịch vụ, gửi nhu cầu hợp tác demo |
 
 ### Campus Hub
@@ -113,7 +143,7 @@ Khối “Bước tiếp theo của bạn” giải thích lý do đề xuất w
 
 ### Organizer Event Studio
 
-Form: mục tiêu, trường/CLB, chủ đề, đối tượng, trình độ, hình thức, thời lượng, thời gian, sức chứa, ngân sách tùy chọn. AI sinh JSON bản nháp gồm title, summary, agenda, prerequisites, learning outcomes, mentor criteria, promotional copy, next opportunities. Cho sửa mọi trường, preview, duyệt và publish. Tạo slug, link referral theo CLB/đại sứ, QR thật dẫn về URL demo, danh sách đăng ký, check-in, số người mới và tỷ lệ chuyển đổi. Không gửi email hoặc đăng mạng xã hội thật trong prototype.
+Form: mục tiêu, trường/CLB, chủ đề, đối tượng, trình độ, hình thức, thời lượng, thời gian, sức chứa, ngân sách tùy chọn. AI sinh JSON bản nháp gồm title, summary, agenda, prerequisites, learning outcomes, mentor criteria, promotional copy, next opportunities. Cho sửa mọi trường, preview, duyệt và publish. Tạo slug, link referral theo CLB, QR thật dẫn về URL demo, danh sách đăng ký, check-in, số người mới và tỷ lệ chuyển đổi. Không gửi email hoặc đăng mạng xã hội thật trong prototype.
 
 ## 7. AI: năng lực và giới hạn
 
@@ -123,7 +153,6 @@ Form: mục tiêu, trường/CLB, chủ đề, đối tượng, trình độ, h�
 | Opportunity Matcher | Mục tiêu, ngành, kỹ năng, thời gian + catalog → top 3 cơ hội có lý do | P0 |
 | Mentor Matcher | Nhu cầu, chuyên môn, lịch rảnh → mentor có thể phù hợp | P1 |
 | Campus Intelligence | Thống kê tổng hợp → chủ đề workshop tiềm năng | P1 |
-| Ambassador Copilot | Mục tiêu campus → kế hoạch hoạt động và nội dung nháp | P1 |
 | Growth Analytics | Event logs → funnel và nguồn chuyển đổi, không cần LLM để đếm | P0 |
 
 Dùng lọc cứng về deadline, điều kiện, lịch rảnh trước khi xếp hạng bằng embedding hoặc LLM. RAG chỉ truy xuất catalog và thể lệ có nguồn; trường thiếu thông tin ghi “chưa xác minh”. Không để AI bịa mentor, đối tác, ngày giờ, giải thưởng. LLM output validate bằng Zod; có timeout, retry giới hạn, fallback deterministic với nhãn “chế độ mô phỏng”. Không gọi AI từ client bằng secret. Người dùng được quyền sửa profile, từ chối đề xuất. Không dùng AI quyết định ai được tuyển, chấm giải hoặc xác định tính cách.
@@ -132,7 +161,7 @@ Dùng lọc cứng về deadline, điều kiện, lịch rảnh trước khi x�
 
 1. Chuyển vai BTC, nhập brief workshop “AI từ con số 0” dành cho sinh viên chưa thi hackathon.
 2. AI tạo agenda, mục tiêu và nội dung truyền thông; BTC sửa rồi publish.
-3. Tạo link/QR của một đại sứ, mở trang công khai từ link đó.
+3. Tạo link/QR của một CLB, mở trang công khai từ link đó.
 4. Chuyển vai sinh viên mới, chọn trường và mục tiêu AI, đăng ký workshop.
 5. BTC thấy lượt đăng ký và check-in demo; sinh viên nhận minh chứng tham dự.
 6. AI đề xuất workshop tiếp theo, mentor, cuộc thi hoặc dự án phù hợp kèm lý do; sinh viên gửi yêu cầu mentor/đội.
@@ -150,7 +179,7 @@ API đề xuất: POST /api/ai/event-plan, POST /api/ai/recommendations; server 
 
 ## 10. Chiến lược acquire user và vận hành
 
-Pilot 1–3 tháng: 3–5 CLB tự nguyện ở 2–3 trường, workshop miễn phí 1–2 lần/tháng/CLB; đại sứ chia sẻ link tới fanpage và nhóm được phép; mỗi sự kiện có CTA tham gia hoạt động tiếp theo. HustlySpace cung cấp template, hỗ trợ onboarding BTC, hướng dẫn mentor, tài liệu truyền thông, dashboard. Không cần ký hợp tác cấp trường trước khi thử nghiệm với CLB có thẩm quyền.
+Pilot 1–3 tháng: 3–5 CLB tự nguyện ở 2–3 trường, workshop miễn phí 1–2 lần/tháng/CLB; CLB chia sẻ link tới fanpage và nhóm được phép; mỗi sự kiện có CTA tham gia hoạt động tiếp theo. HustlySpace cung cấp template, hỗ trợ onboarding BTC, hướng dẫn mentor, tài liệu truyền thông, dashboard. Không cần ký hợp tác cấp trường trước khi thử nghiệm với CLB có thẩm quyền.
 
 Funnel: unique public visits → registrations → attended → activated (tham dự hoặc thực hiện hành động có giá trị) → next activity within 30 days. Theo dõi CAC theo kênh = chi phí kênh / user mới activated; tỷ lệ check-in = attended / registrations; retention 30 ngày theo cohort; referral activation; organizer repeat rate. North Star: số sinh viên hoàn thành ít nhất một hoạt động phát triển có minh chứng mỗi tháng. Không dùng số click như số người tham dự.
 
@@ -166,7 +195,7 @@ Giả sử 10K là USD: 40 Club Pro × $50 + 15 Campus Pro × $200 + 10 Enterpri
 |---|---|
 | Hackathon | 1 flow BTC → workshop → sinh viên → AI gợi ý → referral analytics |
 | Tháng 1 | Pilot CLB, landing public, đăng ký/check-in, Event Planner |
-| Tháng 2–3 | Mentor matching, đại sứ, tích hợp profile và catalog với quyền phù hợp |
+| Tháng 2–3 | Mentor matching, tích hợp profile và catalog với quyền phù hợp |
 | Tháng 4–6 | Thử nghiệm gói trả phí, trường học, doanh nghiệp, retention và đối tác |
 | Sau đó | Mở rộng SEA theo nhu cầu, ngôn ngữ và đối tác địa phương |
 
@@ -195,7 +224,18 @@ Sản phẩm không phải một landing page đẹp nhưng vô dụng. Một BT
 
 ## Implementation Status
 
-Theo cập nhật thiết kế, giao diện dùng nền vàng rơm lấy cảm hứng từ nón lá, chuyển từ `#FFF0BC` và `#FFE9A3` sang `#FFF9E8`. Chữ chính dùng xanh đậm `#172E35`, nút chính dùng xanh ngọc `#006354`. Mục 4.2 bên trên giữ lại bảng màu gốc để đối chiếu.
+### Vercel và Supabase
+
+Bản công khai ở [hustly-campus.vercel.app](https://hustly-campus.vercel.app). Production dùng PostgreSQL của Supabase qua biến POSTGRES_URL phía máy chủ. Project Vercel là blue-6301/hustly-campus. Cơ sở dữ liệu dùng gói Free tại Singapore. Production dùng AI_API_KEY dạng Secret, AI_BASE_URL và AI_MODEL trên Vercel. Các tính năng AI gọi máy chủ. Khi thiếu cấu hình, quá giới hạn, lỗi nhà cung cấp, quá thời gian hoặc kết quả sai cấu trúc, ứng dụng ghi rõ chế độ mô phỏng.
+
+1. Từ trình duyệt BTC, tạo và công bố một sự kiện mới. Mở **Quảng bá → Link & QR đăng ký nhanh** và gửi liên kết cho trình duyệt thứ hai.
+2. Sinh viên đăng ký bằng hồ sơ demo. Đối chiếu mã vé trên điện thoại với **Quản lý → Cập nhật danh sách** trong trình duyệt BTC, rồi chọn **Check-in**. Mở lại hồ sơ sinh viên để xem minh chứng. Trang vé và danh sách đang mở kiểm tra thay đổi sau khoảng 15 giây.
+3. Các bảng events, tickets và campaigns trong schema hustly_private bật RLS. API chỉ lưu bản công khai của sự kiện, mã phiên đã băm theo sự kiện cho vé, nguồn đăng ký, mốc thời gian, nội dung và các lượt tương tác của chiến dịch. Danh sách vé yêu cầu khóa BTC riêng từng sự kiện. Không chia sẻ dữ liệu trình duyệt. Đặt lại demo hoặc xóa localStorage sẽ làm mất khóa quản lý và quyền truy cập vé trên máy, dữ liệu đã lưu trên máy chủ vẫn còn.
+4. Để chạy với một database PostgreSQL riêng, đặt POSTGRES_URL trong môi trường máy chủ, chạy `node scripts/migrate.mjs` rồi `npm run build` và `npm start`. Nếu lưu biến trong .env.local, dùng `node --env-file=.env.local scripts/migrate.mjs`. Kiểm thử trên database thử nghiệm bằng cách đặt TEST_DATABASE=1 và TEST_URL trỏ tới máy chủ đó rồi chạy `npm test -- tests/database.spec.ts tests/promotion.spec.ts`. Không dùng dữ liệu cá nhân.
+5. Ở production, mỗi IP tối đa 20 yêu cầu AI mỗi phút trên cả năm API. Bảng ai_requests giữ bộ đếm theo mã băm thay đổi mỗi phút. Mỗi yêu cầu mới dọn các bộ đếm quá 10 phút. Không lưu IP gốc hoặc nội dung câu hỏi vào bảng này. Để kiểm tra tám tác vụ, đặt TEST_URL trỏ tới bản cần kiểm tra và chạy `node scripts/check-ai.mjs --live`. Lệnh này tiêu hao hạn mức API.
+6. Khi đổi schema, chạy migration trước khi deploy. Kiểm tra project và danh sách tệp bằng `npx vercel deploy --dry`, loại tệp .env, ảnh QA và kết quả kiểm thử, sau đó chạy `npx vercel deploy --prod`. Giữ khóa và URL database ở server.
+
+Giao diện hiện tại dùng nền hồng phấn, thanh điều hướng trắng, nút hồng đậm và logo nón lá. Mục 4.2 bên trên giữ lại bảng màu gốc để đối chiếu.
 
 Bản thử nghiệm ngày 18/12/2026 dùng Next.js App Router, React, TypeScript, Tailwind CSS, Lucide, Zod và Be Vietnam Pro đóng gói cục bộ. Thư mục ban đầu gồm `README (1).md` và `hustlyspace-reference.png`. Tệp này giữ nguyên 14 mục đặc tả ở trên. Nội dung giao diện, biểu tượng nón lá và ba mẫu áp phích sự kiện được viết riêng. Không nhập tài sản hoặc danh sách người tham dự của Team1.
 
@@ -208,11 +248,20 @@ npm ci
 npm run dev
 ```
 
-Mở [trang chủ trên máy](http://localhost:3000). Không cần tài khoản, cơ sở dữ liệu hay khóa để chạy kịch bản. Dữ liệu giả lập khởi tạo theo ngày mở lần đầu, gồm 6 CLB, 10 hoạt động trong đó có một danh mục ngoài, 6 mentor, 3 đội. Các ngày hiển thị theo GMT+7. Khi muốn làm mới lịch, chọn **Chuyển vai demo → Đặt lại demo → Xác nhận đặt lại**. Thao tác này chỉ đặt lại khóa `hustly-campus-v1` của ứng dụng trên trình duyệt hiện tại.
+Mở [trang chủ trên máy](http://localhost:3000). Không cần tài khoản, cơ sở dữ liệu hay khóa để chạy kịch bản. Dữ liệu giả lập khởi tạo theo ngày mở lần đầu, gồm 9 CLB, 10 hoạt động trong đó có một danh mục ngoài, 6 mentor, 3 đội. Các ngày hiển thị theo GMT+7. Khi muốn làm mới lịch, chọn **Chuyển vai demo → Đặt lại demo → Xác nhận đặt lại**. Thao tác này chỉ đặt lại khóa `hustly-campus-v1` của ứng dụng trên trình duyệt hiện tại.
 
 ### Demo nhanh cho hai vai
 
 Mở [Vào demo](http://localhost:3000/?demo=1) hoặc chọn **Chuyển vai demo** từ menu tài khoản. Các vai phụ và thao tác đặt lại nằm trong **Vai khác và đặt lại demo**.
+
+#### Thử cách cuộc thi tiếp cận sinh viên qua CLB
+
+1. Vào **Ban tổ chức** và công bố một cuộc thi, hoặc chọn một hoạt động nội bộ đang mở ở [Kết nối với CLB](http://localhost:3000/organizer#ket-noi). Ví dụ, thử cuộc thi AI cho 100 sinh viên tại TP.HCM.
+2. Chọn **Mời CLB**, sửa lời nhắn và bấm **Gửi lời mời demo**. Danh sách ưu tiên CLB đã xác minh trong dữ liệu mẫu, có chủ đề trùng với hoạt động hoặc cùng địa phương. Thuật toán dùng từ khóa và địa phương, loại chính đơn vị tổ chức.
+3. Bấm **Xem với vai CLB**. Đại diện CLB có thể từ chối hoặc **Đồng ý đăng trên campus**. Khi nhận lời, CLB có link và QR riêng. Tin đang mở xuất hiện ở trang trường, trong mục CLB và trong hồ sơ sinh viên học tại trường hoặc đã tham gia campus.
+4. Mở tin trên campus, đăng ký với vai sinh viên. Chuyển về **CLB / BTC** để check-in và đối chiếu số lượt xem, đăng ký và tham dự theo từng CLB trong **Nguồn giới thiệu**. Tin tự ẩn khi hết chỗ, đóng đăng ký hoặc hoạt động bị ẩn.
+
+Chín CLB là dữ liệu minh họa. Lời mời, sự đồng ý và số liệu chỉ tồn tại trên cùng trình duyệt và địa chỉ web. Link chia sẻ công khai không mang lời nhắn riêng. Với sự kiện mẫu, trình duyệt khác xem được sự kiện nhưng không đồng bộ đăng ký. Sự kiện mới công bố khi có kết nối Supabase hỗ trợ đồng bộ vé. Bản thật cần tài khoản đại diện CLB được xác minh, lưu trữ chung, kiểm soát quyền và mã giới thiệu do máy chủ cấp. Demo không gửi tin nhắn hay đăng lên trang thật của trường.
 
 **Ban tổ chức**
 
@@ -225,9 +274,21 @@ Gợi ý trường xếp theo địa phương và lĩnh vực trong danh mục. 
 
 **Sinh viên**
 
-1. Điền hồ sơ, chọn mục tiêu và kỹ năng, bật **Tôi đang tìm đồng đội**. Từ menu avatar, mở **Ghép đội**. Có 10 hồ sơ giả lập và hai lời mời mẫu.
-2. Bấm avatar để chuyển thẻ, mời hoặc bỏ qua. Có thể thu hồi lời mời đang chờ. Đồng ý lời mời nhận được để mở trò chuyện, tải lại trang để kiểm tra tin nhắn. Không có người thật nhận tin.
-3. Chọn **Tạm dừng tìm đội** để ngừng gợi ý. Dữ liệu ghép đội, lịch sử và tin nhắn nằm trong trình duyệt. Tên, ảnh, liên hệ, tiểu sử và nội dung chat không được gửi tới API ghép đội. So khớp từ khóa trong tiểu sử diễn ra cục bộ.
+1. Mở [Tìm đội](http://localhost:3000/match). Nếu chưa có hồ sơ, chọn trường, mục tiêu và kỹ năng rồi lưu. Khi bật tìm đội, hệ thống tự đề xuất người phù hợp trong 10 hồ sơ mẫu. Thẻ ghi rõ **AI đề xuất** hoặc **Chế độ mô phỏng**. Bấm ảnh để chuyển người mà không từ chối lời mời.
+2. Chọn **Mời vào đội** hoặc đồng ý một trong hai lời mời mẫu để mở trò chuyện. Chỉ tính người đã đồng ý. Khi đủ 3 người, các lời mời chờ được thu hồi. Tin nhắn chỉ lưu trên máy.
+3. Trong Tìm đội hoặc Hồ sơ, bấm **Mở đội** để xem thành viên, trưởng đội và kỹ năng còn thiếu. **Sửa đội** cho phép đặt tên, ghi ý tưởng và chọn kỹ năng để cập nhật đề xuất. **Rời đội** cần xác nhận và xóa lịch sử trò chuyện của đội ghép. Các đội dự án đã nhận bạn có thể chọn riêng trong cửa sổ này.
+4. Chọn **Tạm dừng tìm đội** để ngừng gợi ý. Tên, ảnh, liên hệ, tiểu sử, tên và ý tưởng của đội, nội dung trò chuyện không được gửi tới API ghép đội. So khớp từ khóa trong tiểu sử diễn ra cục bộ.
+
+### Hustly Campus · Khởi tạo sự kiện từ nguồn lực
+
+1. Mở [Bắt đầu từ nhu cầu](http://localhost:3000/connect). Đại diện doanh nghiệp, nhà tài trợ, CLB, trường hoặc mentor chọn mục tiêu, khu vực, quy mô, ngân sách đã có và nguồn lực có thể cung cấp. Phương án đầu tiên dùng quy tắc. **Nhờ AI chọn phương án** gọi máy chủ để chọn loại sự kiện, hình thức và giải thích. Khi không có kết quả hợp lệ, giao diện ghi rõ mô phỏng.
+2. Thử ví dụ có sẵn với 150 sinh viên, 5 triệu đồng và bài toán AI tại TP.HCM. **Gửi đề xuất cho BTC → Xem đề xuất trong vai BTC → Nhận đề xuất và lập kế hoạch**. BTC cũng có thể bắt đầu trực tiếp ở [AI Event Studio](http://localhost:3000/organizer). Hỗ trợ Workshop, Cuộc thi, Hackathon, Business Case Competition, Talkshow và Bootcamp trong một phiên tối đa 480 phút.
+3. Trong **Nguồn lực tổ chức**, xem từng nhóm tài trợ, chuyên môn, địa điểm, đồng tổ chức. **Phân tích với AI** cho phép xếp lại ứng viên trong danh mục và soạn câu mời riêng. Mỗi người nhận có đề nghị cụ thể. **Soạn lời mời → Gửi đề xuất demo → Xem vai người nhận** để đồng ý hoặc từ chối. Trở về bản nháp để kiểm tra cam kết. Các vai đại diện cho cả nhóm đối tác trong cùng một trình duyệt.
+4. Ví dụ mô phỏng trực tiếp có dự toán 11.550.000 đồng, gồm dự phòng 10%. Khoản cần bổ sung là 6.550.000 đồng. Lời mời đang chờ chỉ giữ chỗ cho khoản đề nghị. Từ chối sẽ giải phóng khoản này. Tiền được tính là cam kết khi đối tác đồng ý, chưa phải tiền đã thu. Hiện vật không quy đổi thành tiền. Đổi brief sẽ yêu cầu xác nhận lại cam kết. BTC có thể duyệt demo với phương án thay thế khi ngân sách thiếu hoặc yêu cầu địa điểm chưa được duyệt.
+5. Duyệt và công bố, tiếp tục mời CLB đăng tin qua QR riêng. Đồng tổ chức và đăng tin là hai quyền khác nhau. Sau khi có đối tác tài trợ nhận lời, BTC có thể đánh dấu đã thực hiện quyền lợi và tải báo cáo theo từng đối tác. Báo cáo dùng lượt xem, đăng ký và check-in toàn sự kiện. Chưa có dữ liệu về tương tác thương hiệu hay lợi tức đầu tư.
+6. Mô phỏng cho phép thay tỷ lệ lấp đầy và tỷ lệ đến. Chỉ dùng tỷ lệ tham dự lịch sử làm giá trị khởi điểm khi có ít nhất ba sự kiện nội bộ đã kết thúc cùng loại, cùng hình thức và tổng cộng 30 lượt đăng ký còn hiệu lực. Đây là giả định cho demo, chưa có mô hình dự báo được kiểm định.
+
+Dữ liệu đối tác, lịch, phí và hạn mức là giả lập. Không gửi thư, đặt phòng, thu tiền hoặc xác nhận quan hệ với bất kỳ đơn vị thật nào. Các thao tác AI dùng `/api/ai/planner` với đầu vào và đầu ra kiểm tra bằng Zod. Chỉ sử dụng dữ liệu mẫu. Thư nội bộ, ngân sách riêng và thông tin đóng góp không nằm trong dữ liệu chia sẻ bằng QR. Trước khi dùng thực tế cần tài khoản theo tổ chức, phân quyền máy chủ, lưu trữ dùng chung, lịch khả dụng, duyệt hồ sơ và quy trình xác nhận thỏa thuận.
 
 ### Danh mục đại học và học viện Việt Nam
 
@@ -239,7 +300,7 @@ Mở [Danh mục campus](http://localhost:3000/campus) hoặc chọn **Campus n�
 
 ### Hồ sơ sinh viên và HACK@HUSTLY 2026
 
-Theo yêu cầu cập nhật, giao diện dùng nền hồng phấn chuyển sắc, thanh điều hướng trắng, chữ hồng đậm và khung vuông. Áp phích sinh viên thay cho nón lá lớn ở đầu trang. Logo, avatar và dải phân cách giữa sự kiện và campus vẫn dùng họa tiết nón lá. Áp phích được tạo bằng AI riêng cho Hustly Campus và lưu cục bộ trong `public/campus-poster.webp`. Khung đại diện của sáu mentor chỉ hiển thị chữ `hustly`. Tên và vai trò đều giả lập. Đây không phải danh sách giám khảo của BTC.
+Theo yêu cầu cập nhật, giao diện dùng nền hồng phấn chuyển sắc, thanh điều hướng trắng, chữ hồng đậm và khung vuông. Áp phích sinh viên thay cho nón lá lớn ở đầu trang. Logo, avatar và dải phân cách giữa sự kiện và campus vẫn dùng họa tiết nón lá. Áp phích được tạo bằng AI riêng cho Hustly Campus và lưu cục bộ trong `public/campus-poster.webp`. Sáu mentor dùng chân dung minh họa do AI tạo trong `public/mentors.webp`. Tên và vai trò đều giả lập. Đây không phải danh sách giám khảo của BTC.
 
 - Mở [Cuộc thi](http://localhost:3000/hack), chọn Enhance, Expand hoặc Pivot. Bấm **Xem ý tưởng → Lưu vào hồ sơ**. Các ý tưởng và độ khó là gợi ý của prototype. Ba hướng dự thi lấy từ [booklet của BTC](https://drive.google.com/file/d/1c0gS0M9x1d6NrGTUlyJoeAMXlENXf0Ih/view?usp=sharing).
 - Mở [Tạo hồ sơ](http://localhost:3000/onboarding) hoặc chọn **Sinh viên → Hồ sơ của tôi → Sửa hồ sơ**. Có thể chọn avatar pixel, tên viết tắt hoặc ảnh JPG, PNG, WebP tối đa 5 MB. Ảnh được cắt vuông 256 px trong trình duyệt. Chọn tối đa 8 kỹ năng và bật tìm đội nếu muốn. Khi thiếu tên trường, chọn **Trường khác**. Tên nhập tay chỉ lưu trong hồ sơ.
@@ -257,25 +318,34 @@ Mở [ô Hỏi Hustly AI](http://localhost:3000/#hoi-ai) ngay dưới hai nút c
 
 ### Cấu hình AI
 
-Nếu chưa có `.env`, có thể sao chép `.env.example` thành `.env`. Giữ nguyên tệp hiện có nếu đã cấu hình. Điền khóa riêng vào `AI_API_KEY` trên máy chủ rồi khởi động lại Next.js. Mẫu dùng `AI_BASE_URL=https://api.fableaiapi.com/v1` và `AI_MODEL=claude-haiku-4-5-20251001`. Có thể thay bằng nhà cung cấp tương thích OpenAI Chat Completions. Không thêm tiền tố `NEXT_PUBLIC_` cho khóa và không ghi khóa thật vào tệp mẫu.
+Nếu chưa có `.env`, có thể sao chép `.env.example` thành `.env`. Giữ nguyên tệp hiện có nếu đã cấu hình. Điền khóa riêng vào `AI_API_KEY` trên máy chủ rồi khởi động lại Next.js. Mẫu dùng `AI_BASE_URL=https://api.fableaiapi.com/v1` và `AI_MODEL=claude-opus-5-5`. Có thể thay bằng nhà cung cấp tương thích OpenAI Chat Completions. Không thêm tiền tố `NEXT_PUBLIC_` cho khóa và không ghi khóa thật vào tệp mẫu.
 
 - `POST /api/ai/planner` nhận loại sự kiện, thành phố và mô tả. Model đề xuất nội dung, quy mô, hình thức, thời lượng và hậu cần. Ứng dụng tính lịch, gợi ý trường, tra đầu mối và lập dự toán theo quy tắc.
 - `POST /api/ai/peers` chỉ nhận trường, ngành, mục tiêu, kỹ năng, hướng thi và thời gian rảnh. Máy chủ kiểm tra thứ tự ID trước khi dùng. Khi không có AI, ứng dụng vẫn xếp hạng bằng quy tắc.
 - `POST /api/ai/event-plan` nhận brief và trả về tám trường nội dung có thể chỉnh sửa. BTC phải duyệt trước khi công bố. Sửa nội dung sẽ hủy trạng thái duyệt.
 - `POST /api/ai/recommendations` nhận thuộc tính học tập và danh mục demo. Bộ lọc loại hoạt động đã đăng ký, quá hạn, hết chỗ, không đủ điều kiện nhập môn hoặc trùng giờ không rảnh. Model chỉ được chọn ID có trong danh sách. Lý do hiển thị được tạo từ dữ liệu danh mục và hồ sơ.
-- Máy chủ yêu cầu JSON có schema và kiểm tra kết quả với Zod. Bộ lập kế hoạch đầy đủ có giới hạn 65 giây và không thử lại. Các tác vụ còn lại có giới hạn 22 giây mỗi lần gọi, thử lại tối đa một lần với lỗi HTTP 5xx. Khi thiếu khóa hay model, quá hạn, sai schema hoặc lỗi mạng, giao diện ghi **Chế độ mô phỏng**. Khi đã cấu hình, chỉ nhập dữ liệu giả lập vì brief, mục tiêu và các thuộc tính học tập có thể gửi tới nhà cung cấp. Không có tác vụ gửi email, đăng mạng xã hội hoặc tự động nhắn tin.
+- Máy chủ yêu cầu JSON có schema và kiểm tra kết quả với Zod. Bộ lập kế hoạch đầy đủ có giới hạn 65 giây và không thử lại. Các tác vụ còn lại có giới hạn mặc định 40 giây cho cả hai lần gọi, thử lại tối đa một lần với lỗi HTTP 5xx. Khi thiếu khóa hay model, quá hạn, sai schema hoặc lỗi mạng, giao diện ghi **Chế độ mô phỏng**. Khi đã cấu hình, chỉ nhập dữ liệu giả lập vì brief, mục tiêu và các thuộc tính học tập có thể gửi tới nhà cung cấp. Không có tác vụ gửi email, đăng mạng xã hội hoặc tự động nhắn tin.
 
 ### Vai trò và checklist trình diễn
 
-Chọn **Vào demo** ở đầu trang hoặc **Chuyển vai demo** ở chân trang. Tất cả vai dùng chung một phiên thử nghiệm và không nhập mật khẩu. Người dùng thử gồm khách, sinh viên SV01, CLB / BTC, đại sứ An, mentor, nhà trường, doanh nghiệp và admin. Mentor quản lý hộp yêu cầu giả lập của cả danh bạ. BTC kiêm trưởng đội để kiểm tra chấp nhận hoặc từ chối yêu cầu vào đội.
+Chọn **Vào demo** ở đầu trang hoặc **Chuyển vai demo** ở chân trang. Tất cả vai dùng chung một phiên thử nghiệm và không nhập mật khẩu. Người dùng thử gồm khách, sinh viên SV01, CLB / BTC, đại diện CLB, mentor, nhà trường, doanh nghiệp và admin. Mentor quản lý hộp yêu cầu giả lập của cả danh bạ. BTC kiêm trưởng đội để kiểm tra chấp nhận hoặc từ chối yêu cầu vào đội.
 
 1. Từ trang chủ chọn **Tổ chức cùng Hustly → Tạo workshop thủ công**. Giữ chủ đề “AI từ con số 0” và đối tượng chưa từng thi hackathon. Chọn ngày trong tương lai.
-2. Tạo bản nháp, sửa tiêu đề, xem trước, duyệt và công bố. Kiểm tra ngày giờ, sức chứa và nguồn “Đại sứ An”.
-3. Chọn **Mở trang công khai** để giữ cùng phiên. Nút QR mở bản lớn có thể quét. Liên kết workshop mới chứa bản nén các trường công khai sau dấu `#`, không gồm ngân sách, danh sách đăng ký hay hồ sơ. Nếu nội dung vượt giới hạn QR, dùng nút sao chép liên kết đầy đủ. Với localhost, thiết bị khác cần URL mà thiết bị đó truy cập được.
+2. Tạo bản nháp, sửa tiêu đề, xem trước, duyệt và công bố. Kiểm tra ngày giờ, sức chứa và liên kết của CLB.
+3. Trong **Quảng bá → Link & QR đăng ký nhanh**, chọn **Mở trang công khai** để giữ cùng phiên. Nút QR mở bản lớn có thể quét. Liên kết workshop mới chứa bản nén các trường công khai sau dấu `#`, không gồm ngân sách, danh sách đăng ký hay hồ sơ. Nếu nội dung vượt giới hạn QR, dùng nút sao chép liên kết đầy đủ. Với localhost, thiết bị khác cần URL mà thiết bị đó truy cập được.
 4. Chọn đăng ký với vai sinh viên, chọn trường và mục tiêu AI, lưu rồi xác nhận đăng ký. Kiểm tra vé, tệp lịch ICS và khả năng tải lại. Có thể hủy vé trước check-in.
-5. Chuyển về CLB / BTC, chọn đúng hoạt động và check-in SV01. Chuyển về sinh viên để xem minh chứng, ghi bài thực hành, xem gợi ý, gửi yêu cầu mentor hoặc tìm đội.
-6. Mở **Vé & mời bạn** và sao chép liên kết. Quay lại BTC kiểm tra nguồn, lượt mời và hành động tiếp theo. Dùng vai mentor để phản hồi yêu cầu và đại sứ để xem số liệu tổng hợp.
+5. Chuyển về CLB / BTC, mở **Quản lý**, chọn đúng hoạt động và check-in SV01. Chuyển về sinh viên để xem minh chứng, ghi bài thực hành, xem gợi ý, gửi yêu cầu mentor hoặc tìm đội.
+6. Mở **Vé & mời bạn** và sao chép liên kết. Quay lại BTC kiểm tra nguồn, lượt mời và hành động tiếp theo. Dùng vai mentor để phản hồi yêu cầu và vai BTC để xem số liệu tổng hợp.
 7. Dùng `/events` để kiểm tra sự kiện đã đóng, hết chỗ và liên kết ngoài Kaggle. Trang ngoài không cấp vé, không ghi nhận đăng ký.
+
+### Điều hướng và quảng bá
+
+- **Cuộc thi** mở `/competitions`. Danh sách lấy các cuộc thi, hackathon và Business Case Competition đã công bố trong phiên demo. Tìm theo tên, chủ đề hoặc trường và lọc theo trạng thái. Trang `/hack` giữ thông tin riêng của HACK@HUSTLY. Kaggle được liệt kê riêng trong nguồn ngoài.
+
+- Trang chủ có hai lối chính. **Tìm sự kiện** dẫn sinh viên đến danh sách hoạt động. **Tổ chức cùng Hustly** mở không gian BTC với bốn mục **Tạo sự kiện**, **Đối tác**, **Quảng bá**, **Quản lý**. CLB có thể mở trực tiếp `/try` để thử lập kế hoạch miễn phí mà không cần tài khoản.
+- Trong **Quảng bá**, chọn nhận đăng ký hoặc **Mời CLB dùng thử miễn phí** rồi **Tạo liên kết theo dõi**. Chọn kênh, sao chép nội dung để tự đăng. Với sự kiện, tải poster có QR đến trang đăng ký. Trang này có nút **Tổ chức sự kiện của bạn**. Không tự động đăng bài, gửi thư hay liên hệ đối tác.
+- **Hiệu quả** thống kê theo kênh, mỗi mã phiên trình duyệt chỉ tính một lần ở mỗi bước. Số liệu này không xác minh danh tính. Trên Vercel, Supabase lưu chiến dịch, mã phiên theo bước và phản hồi với hạn truy cập tối đa 7 ngày. Khi không cấu hình database, dữ liệu chiến dịch trong RAM có thể mất sau khi máy chủ khởi động lại. Nếu liên kết hết hạn, ngừng liên kết cũ rồi tạo lại. QR trỏ tới localhost chỉ dùng được trên cùng máy.
+- Trong lời mời tài trợ, mở **Hồ sơ tài trợ riêng** để tạo đường dẫn riêng cho doanh nghiệp. Người giữ liên kết có thể phản hồi một lần trước giờ diễn ra sự kiện và xem thêm chương trình tại `/funding`. BTC chọn **Cập nhật phản hồi** nếu doanh nghiệp mở ở trình duyệt khác. Đây là mô phỏng, chưa xác thực người nhận và không tạo cam kết tài chính. Bản triển khai thực cần kho dữ liệu dùng chung, xác thực, phân quyền và giới hạn tần suất.
 
 ### Kiểm thử và preview
 
@@ -288,12 +358,14 @@ npm test
 npm start
 ```
 
+Nếu máy đã có Google Chrome, có thể bỏ qua bước cài Chromium và chạy `$env:PLAYWRIGHT_CHANNEL="chrome"` trong PowerShell trước `npm.cmd test`.
+
 Playwright tự mở bản production trên cổng 3177 với AI mô phỏng để tránh gọi model tính phí trong kiểm thử. Thư mục `qa/` chứa ảnh chụp trang chủ ở 1440, 1280, 768, 390 và 360 px cùng các màn hình nội bộ trên điện thoại. Test gồm giải mã ảnh QR thực, mở ở ngữ cảnh trình duyệt khác, xác minh số liệu, kiểm tra phản hồi AI lỗi và timeout giả lập, cùng kiểm tra độ tương phản tự động bằng axe trên sáu trang. Kiểm tra tự động chưa bao phủ toàn bộ WCAG.
 
 Bản preview riêng tư trên Sites dùng cùng React, CSS và các hàm xử lý API, đóng gói thành Cloudflare Worker bằng `npm run preview:build`. Chạy `node scripts/serve-preview.mjs` để kiểm tra trên cổng 3181 và đặt `TEST_URL=http://127.0.0.1:3181` khi chạy Playwright với Worker. Không đóng gói khóa máy cá nhân. Worker chưa được cấu hình khóa sẽ chạy mô phỏng.
 
 ### Giới hạn và giả định
 
-- Một sinh viên demo trên mỗi trình duyệt và origin. Chuyển vai chỉ phục vụ trình diễn. Trạng thái lưu trên localStorage, các tab cùng origin dùng chung dữ liệu. Thiết bị khác đọc được bản công khai qua liên kết nhưng đăng ký, check-in và báo cáo không đồng bộ giữa thiết bị. Liên kết không có chữ ký và không phải bằng chứng xác thực. Trang riêng tư trên Sites yêu cầu chủ sở hữu đăng nhập.
+- Một sinh viên demo trên mỗi trình duyệt và origin. Chuyển vai chỉ phục vụ trình diễn. Hồ sơ, tin nhắn, ghép đội và phần lớn nhật ký phân tích lưu trên localStorage. Chỉ các sự kiện mới công bố khi có kết nối Supabase đồng bộ vé qua thiết bị. Các sự kiện mẫu và bản chạy không cấu hình database vẫn dùng dữ liệu cục bộ. Liên kết không có chữ ký và không phải bằng chứng xác thực. Trang riêng tư trên Sites yêu cầu chủ sở hữu đăng nhập.
 - Lượt xem duy nhất theo phiên và từng hoạt động. Số đăng ký tính người từng đăng ký, kể cả khi hủy. Danh sách vé chỉ tính đăng ký còn hiệu lực. Người mới là lần đăng ký đầu tiên trong phiên dữ liệu, kích hoạt tính theo check-in. Hành động tiếp theo trong 30 ngày gồm đăng ký mới, yêu cầu mentor, yêu cầu vào đội hoặc nộp bài thực hành. Lượt mời là người đã sao chép hoặc mở liên kết mời, không suy diễn người nhận đã tham dự. Không có dữ liệu chi phí để báo cáo CAC.
 - Chưa tích hợp API HustlySpace, xác thực trường, thanh toán, gửi thông báo thật, báo cáo vi phạm đầy đủ, phân tích cohort dài hạn hay quản trị lịch mentor nâng cao. Dữ liệu xác minh, chỗ trống và check-in đều giả lập. Hệ thống chính thức cần phân quyền máy chủ, cơ sở dữ liệu dùng chung, giao dịch chống trùng, mã QR được ký, kiểm duyệt, giới hạn tần suất gọi AI, chính sách đồng ý và thời hạn lưu dữ liệu.

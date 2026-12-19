@@ -1,5 +1,7 @@
 import { ai } from "../lib/server";
+import { campaign } from "../lib/campaign-server";
 declare const hallArtwork: string,
+  mentorArtwork: string,
   campusArtwork: string,
   bundle: string,
   css: string,
@@ -18,6 +20,8 @@ function serve(body: string, type: string) {
 const worker = {
   async fetch(req: Request, env: Parameters<typeof ai>[1]) {
     const path = new URL(req.url).pathname;
+    if (path === "/api/attendance") return Response.json({ local: true });
+    if (path === "/api/campaign") return campaign(req);
     if (
       req.method === "POST" &&
       [
@@ -29,12 +33,17 @@ const worker = {
       ].includes(path)
     )
       return ai(req, env);
-    if (path === "/campus-poster.webp" || path === "/workshop-hall.webp")
+    const artwork =
+      path === "/mentors.webp"
+        ? mentorArtwork
+        : path === "/workshop-hall.webp"
+          ? hallArtwork
+          : path === "/campus-poster.webp"
+            ? campusArtwork
+            : null;
+    if (artwork)
       return new Response(
-        Uint8Array.from(
-          atob(path === "/workshop-hall.webp" ? hallArtwork : campusArtwork),
-          (c) => c.charCodeAt(0),
-        ),
+        Uint8Array.from(atob(artwork), (c) => c.charCodeAt(0)),
         {
           headers: {
             "Content-Type": "image/webp",

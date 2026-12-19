@@ -4,6 +4,7 @@ test("Hỏi AI và điền workshop từ trang chủ mà không tự công bố"
   page: p,
 }) => {
   await p.goto("/");
+  await p.locator(".open-ai").click();
   await p
     .getByRole("textbox", { name: "Hỏi Hustly AI" })
     .fill("Mình muốn tìm mentor AI");
@@ -13,6 +14,7 @@ test("Hỏi AI và điền workshop từ trang chủ mà không tự công bố"
   await p.getByRole("button", { name: "Tìm mentor", exact: true }).click();
   await expect(p).toHaveURL(/\/mentors$/);
   await p.goto("/");
+  await p.locator(".open-ai").click();
   await p.getByRole("button", { name: "Soạn workshop" }).click();
   await p.getByRole("button", { name: "Dùng ví dụ" }).click();
   await p.getByRole("button", { name: "Điền bằng AI", exact: true }).click();
@@ -22,6 +24,7 @@ test("Hỏi AI và điền workshop từ trang chủ mà không tự công bố"
   await expect(p.getByLabel("Thời lượng")).toHaveValue("90");
   await p.reload();
   await expect(p.getByLabel("Đối tượng")).toHaveValue("sinh viên năm nhất");
+  await p.getByText("Điền biểu mẫu bằng AI").click();
   await p
     .getByLabel("Mô tả workshop cho AI")
     .fill("Workshop Git cho 36 sinh viên trong 2 giờ");

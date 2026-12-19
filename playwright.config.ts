@@ -5,6 +5,7 @@ export default defineConfig({
   workers: 1,
   reporter: "list",
   use: {
+    channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
     baseURL: process.env.TEST_URL || "http://127.0.0.1:3177",
     permissions: ["clipboard-read", "clipboard-write"],
     trace: "retain-on-failure",

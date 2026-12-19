@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import {
   seed,
+  isContest,
+  normalizeChannels,
   campusId,
   type State,
   roles,
@@ -25,23 +27,43 @@ import {
   type Source,
 } from "@/lib/model";
 import { navigate, Context, Modal, useApp, type Update, Empty } from "./ui";
-import { Landing, Campus, Events, Directory, Hub, Partners } from "./Explore";
+import {
+  Landing,
+  Campus,
+  Events,
+  Competitions,
+  Directory,
+  Hub,
+  Partners,
+} from "./Explore";
 import { Detail, Me } from "./Student";
 import { Onboarding, Avatar } from "./Profile";
 import { Hack, Notices } from "./Hack";
-import { Organizer, Studio, Ambassador, Management } from "./Organizer";
+import { Organizer, Studio, Management } from "./Organizer";
 import { fromLink } from "@/lib/share";
+import {
+  attendance,
+  mergeAttendance,
+  sharedId,
+  syncError,
+} from "@/lib/attendance";
+import { revokeRemoved } from "@/lib/promotion";
 import { Match } from "./Match";
+import { ClubInbox } from "./Outreach";
+import { Connect } from "./Opportunities";
+import { Trial, PublicLink, Funding } from "./Promotion";
+import { PartnerInbox } from "./Resources";
+import { acceptedClubs } from "@/lib/outreach";
 import { pending } from "@/lib/peers";
 import { Logo } from "./Art";
 const key = "hustly-campus-v1";
 const nav = [
   ["/", "Khám phá"],
-  ["/campus", "Campus"],
-  ["/events", "Workshop"],
-  ["/hack", "Cuộc thi"],
+  ["/campus", "Trường & CLB"],
+  ["/events", "Sự kiện"],
+  ["/competitions", "Cuộc thi"],
   ["/mentors", "Mentor"],
-  ["/teams", "Dự án"],
+  ["/match", "Tìm đội"],
 ];
 function Shell({
   path,
@@ -78,11 +100,27 @@ function Shell({
     };
   }, [account]);
   const { update } = useApp();
+  const current =
+    path === "/hack" ||
+    (path.startsWith("/events/") &&
+      isContest(s.events.find((e) => e.id === path.split("/")[2])?.kind))
+      ? "/competitions"
+      : path;
   const links = nav.map(([href, label]) => (
     <a
       key={href}
-      className={path === href || path.startsWith(href + "/") ? "active" : ""}
+      className={
+        current === href || current.startsWith(href + "/") ? "active" : ""
+      }
       href={href}
+      onClick={
+        href === "/match" && !student
+          ? (event) => {
+              event.preventDefault();
+              goStudent("/match");
+            }
+          : undefined
+      }
     >
       {label}
     </a>
@@ -92,7 +130,19 @@ function Shell({
       <header>
         <div className="wrap between">
           <Logo />
-          <nav>{links}</nav>
+          <nav>
+            {path.startsWith("/organizer") ? (
+              <>
+                <a href="/">Trang chủ</a>
+                <a className="active" href="/organizer">
+                  Không gian BTC
+                </a>
+                <a href="/events">Sự kiện</a>
+              </>
+            ) : (
+              links
+            )}
+          </nav>
           <div className="row controls">
             {guest ? (
               <>
@@ -101,9 +151,6 @@ function Shell({
                   onClick={() => openDemo(true)}
                 >
                   Vào demo
-                </button>
-                <button className="plain join" onClick={() => goStudent("/me")}>
-                  Tham gia miễn phí
                 </button>
               </>
             ) : (
@@ -148,10 +195,10 @@ function Shell({
                         <>
                           <a href="/me">Hồ sơ của tôi</a>
                           <a href="/match">
-                            Ghép đội {invites ? "(" + invites + " mới)" : ""}
+                            Tìm đội {invites ? "(" + invites + " mới)" : ""}
                           </a>
+                          {s.profile && <a href="/match?team=1">Mở đội</a>}
                           <a href="/onboarding">Sửa hồ sơ</a>
-                          <a href="/teams#tim-doi">Đội dự án</a>
                         </>
                       ) : (
                         <a href={home[s.role]}>Không gian {roles[s.role]}</a>
@@ -159,6 +206,7 @@ function Shell({
                       {s.role === "org" && (
                         <a href="/organizer/new">AI Event Studio</a>
                       )}
+                      {!student && <a href="/connect">Đề xuất hợp tác</a>}
                       <button
                         onClick={() => {
                           toggleAccount(false);
@@ -210,7 +258,7 @@ function Shell({
             >
               <CalendarDays />
               <strong>Ban tổ chức</strong>
-              <small>Lên kế hoạch, tạo poster và mở đăng ký.</small>
+              <small>Tạo cuộc thi, mời CLB đăng tin và theo dõi đăng ký.</small>
             </button>
           </div>
           <button
@@ -224,30 +272,6 @@ function Shell({
           </button>
         </Modal>
       )}
-      {!guest && (
-        <div className="subnav">
-          <div className="wrap row">
-            <a href={home[s.role]}>
-              {s.role === "student"
-                ? "Hồ sơ của tôi"
-                : "Không gian " + roles[s.role]}
-            </a>
-            <a href="/events">Hoạt động</a>
-            {student ? (
-              <a className="link" href="/match">
-                Ghép đội {invites ? "· " + invites + " mới" : ""}
-              </a>
-            ) : s.role === "org" ? (
-              <a href="/organizer">Lập kế hoạch AI</a>
-            ) : (
-              <a href="/teams">Tìm đội</a>
-            )}
-            <button className="plain ml-auto" onClick={() => openDemo(true)}>
-              Chuyển vai demo
-            </button>
-          </div>
-        </div>
-      )}
       <main>{children}</main>
       <footer>
         <div className="wrap">
@@ -255,7 +279,6 @@ function Shell({
             <Logo />
             <div className="row">
               <a href="/organizer">Dành cho BTC</a>
-              <a href="/ambassador">Đại sứ</a>
               <a href="/partners">Đối tác</a>
               <button onClick={role} className="btn">
                 <UsersRound />
@@ -271,28 +294,28 @@ function Shell({
           </p>
         </div>
       </footer>
-      {!guest && (
-        <div className="bottom">
-          {[Compass, GraduationCap, CalendarDays, Layers, UserRound].map(
-            (I, i) => (
-              <a
-                key={i}
-                href={i === 4 ? home[s.role] : nav[i === 3 ? 5 : i][0]}
-              >
-                <I size={19} />
-                {["Khám phá", "Campus", "Hoạt động", "Dự án", "Cá nhân"][i]}
-              </a>
-            ),
-          )}
-        </div>
-      )}
+      {!guest &&
+        path !== "/onboarding" &&
+        !(path === "/match" && !s.profile) &&
+        !path.startsWith("/organizer") && (
+          <div className="bottom">
+            {[Compass, GraduationCap, CalendarDays, Layers, UserRound].map(
+              (I, i) => (
+                <a
+                  key={i}
+                  href={i === 4 ? home[s.role] : nav[i === 3 ? 5 : i][0]}
+                >
+                  <I size={19} />
+                  {["Khám phá", "Campus", "Sự kiện", "Tìm đội", "Cá nhân"][i]}
+                </a>
+              ),
+            )}
+          </div>
+        )}
       {menu && (
         <Modal title="Điều hướng" close={() => open(false)}>
           <div className="stack menu">
             {links}
-            <button className="btn" onClick={() => goStudent("/match")}>
-              Ghép đội
-            </button>
             <a href="/organizer">Tổ chức cùng Hustly</a>
             {guest && (
               <button className="btn primary" onClick={() => goStudent("/me")}>
@@ -336,8 +359,8 @@ function Screen({ path }: { path: string }) {
   const required: Record<string, Role> = {
     "/me": "student",
     "/organizer": "org",
+    "/club": "club",
     "/organizer/new": "org",
-    "/ambassador": "amb",
     "/mentor": "mentor",
     "/school": "school",
     "/admin": "admin",
@@ -356,12 +379,24 @@ function Screen({ path }: { path: string }) {
   const id = path.split("/")[2];
   return (
     <div className="wrap page">
-      {path === "/match" ? (
+      {["/partners", "/mentor", "/school", "/club"].includes(path) &&
+        home[s.role] === path && <PartnerInbox />}
+      {path === "/try" ? (
+        <Trial />
+      ) : path.startsWith("/p/") ? (
+        <PublicLink code={id} />
+      ) : path === "/funding" ? (
+        <Funding />
+      ) : path === "/connect" ? (
+        <Connect />
+      ) : path === "/match" ? (
         <Match />
       ) : path === "/campus" ? (
         <Campus />
       ) : path.startsWith("/campus/") ? (
         <Hub id={id} />
+      ) : path === "/competitions" ? (
+        <Competitions />
       ) : path === "/hack" ? (
         <Hack />
       ) : path === "/events" ? (
@@ -380,10 +415,10 @@ function Screen({ path }: { path: string }) {
         <Directory team={path === "/teams"} />
       ) : path === "/organizer" ? (
         <Organizer />
+      ) : path === "/club" ? (
+        <ClubInbox />
       ) : path === "/organizer/new" ? (
         <Studio />
-      ) : path === "/ambassador" ? (
-        <Ambassador />
       ) : path === "/partners" ? (
         <Partners />
       ) : ["/mentor", "/admin", "/school"].includes(path) ? (
@@ -406,6 +441,7 @@ export default function CampusApp() {
     [error, warn] = useState("");
   const current = useRef<State>(undefined);
   function save(d: State) {
+    if (current.current) revokeRemoved(current.current, d);
     current.current = d;
     set(d);
     try {
@@ -435,6 +471,7 @@ export default function CampusApp() {
         data = seed();
         warn("Không đọc được dữ liệu cũ. Đã khởi tạo phiên mới.");
       }
+      normalizeChannels(data);
       if (data.profile) data.profile.campus = campusId(data.profile.campus);
       data.joined = [...new Set(data.joined.map(campusId))];
       return data;
@@ -453,7 +490,12 @@ export default function CampusApp() {
       d.events.some((e) => e.id === id && e.status === "published")
     ) {
       const ref = new URLSearchParams(location.search).get("ref") as Source;
-      if (ref && Object.hasOwn(sources, ref)) d.refs[id] = ref;
+      if (
+        ref &&
+        (Object.hasOwn(sources, ref) ||
+          acceptedClubs(d, id).some((c) => c.id === ref))
+      )
+        d.refs[id] = ref;
       log(d, id, "visit");
     }
     save(d);
@@ -472,6 +514,56 @@ export default function CampusApp() {
       window.removeEventListener("pageshow", sync);
     };
   }, []);
+  const focus = s?.focus;
+  const session = s?.session;
+  useEffect(() => {
+    if (!session) return;
+    const path = location.pathname;
+    let stopped = false;
+    let timer: number;
+    async function refresh() {
+      const state = current.current;
+      if (!state || state.session !== session || stopped) return;
+      const ids = path.startsWith("/events/")
+        ? [path.split("/")[2]]
+        : path === "/organizer" && focus && state.cloud?.[focus]?.owner
+          ? [focus]
+          : path === "/me"
+            ? state.registrations
+                .filter(
+                  (r) => r.ticket && r.userId === "sv-demo" && !r.attended,
+                )
+                .map((r) => r.eventId)
+            : [];
+      let live = false;
+      for (const id of ids.filter(sharedId)) {
+        const before = current.current!;
+        try {
+          const result = await attendance(before, id, "get");
+          if (stopped) return;
+          if (result.local || result.missing) continue;
+          live = true;
+          if (before !== current.current) continue;
+          update((d) => {
+            mergeAttendance(d, id, result);
+            if (path.startsWith("/events/") && !result.hidden)
+              log(d, id, "visit");
+          });
+        } catch (err) {
+          if (!stopped) warn(syncError(err));
+          live = true;
+        }
+      }
+      if (live && !stopped) timer = window.setTimeout(refresh, 15000);
+    }
+    void refresh();
+    return () => {
+      stopped = true;
+      window.clearTimeout(timer);
+    };
+    // The current ref keeps each poll on the latest browser state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus, session]);
   if (!s)
     return (
       <div className="loading" role="status">
@@ -493,7 +585,21 @@ export default function CampusApp() {
     });
     show(false);
     if (r === "student" && path.startsWith("/events/")) return;
-    if (r === "org" && path === "/organizer/new") return;
+    if (
+      r === "org" &&
+      (path === "/organizer/new" || (path === "/organizer" && !location.hash))
+    )
+      return;
+    if (r === "org" && s?.focus && path !== "/organizer") {
+      navigate("/organizer?tab=manage");
+      return;
+    }
+    if (r === "org" && path === "/organizer" && location.hash === "#ket-noi") {
+      requestAnimationFrame(() =>
+        document.getElementById("ket-noi")?.scrollIntoView(),
+      );
+      return;
+    }
     navigate(r === "student" && !s!.profile ? "/onboarding" : home[r]);
   }
   return (

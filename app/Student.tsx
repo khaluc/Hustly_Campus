@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
 import {
+  attendance,
+  mergeAttendance,
+  syncError,
+  ticketCode,
+  sharedId,
+} from "@/lib/attendance";
+import {
   BadgeCheck,
   Clock,
   MapPin,
@@ -12,6 +19,7 @@ import { useApp, Head, Empty, Cards, Save, Share, Modal, toggle } from "./ui";
 import {
   type Activity,
   availability,
+  isContest,
   clubOf,
   dateText,
   hour,
@@ -25,7 +33,12 @@ import {
 } from "@/lib/model";
 import { rank, options } from "@/lib/matching";
 import { Identity } from "./Profile";
+import { OrganizeLink } from "./Promotion";
+import { hit } from "@/lib/promotion";
 import { HackProgress } from "./Hack";
+import { TeamButton } from "./MyTeam";
+import { CampusPosts } from "./Outreach";
+import { acceptedClubs } from "@/lib/outreach";
 function schedule(e: Activity) {
   const stamp = (v: string) =>
     new Date(v).toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
@@ -73,7 +86,7 @@ export function Info({ event: e }: { event: Activity }) {
       </div>
       <hr />
       <h3>
-        {e.kind === "Cuộc thi"
+        {["Cuộc thi", "Hackathon", "Business Case Competition"].includes(e.kind)
           ? "Sản phẩm và tiêu chí chấm"
           : "Mục tiêu học tập"}
       </h3>
@@ -107,6 +120,7 @@ export function Info({ event: e }: { event: Activity }) {
 export function Detail({ id }: { id: string }) {
   const { s, update, goStudent } = useApp(),
     [cancel, set] = useState(false),
+    [syncing, sync] = useState(false),
     [msg, notify] = useState("");
   const e = s.events.find((v) => v.id === id && v.status === "published");
   if (!e)
@@ -142,10 +156,35 @@ export function Detail({ id }: { id: string }) {
       (r) => r.userId === student && r.eventId === id,
     ),
     status = availability(e, s);
-  function register() {
+  const referringClub = acceptedClubs(s, id).find(
+    (c) => c.id === (reg?.ref ?? s.refs[id]),
+  );
+  async function register() {
     if (!s.profile || s.role !== "student") {
       goStudent();
       return;
+    }
+    if (sharedId(id)) {
+      sync(true);
+      try {
+        const state = await attendance(s, id, "get");
+        if (!state.local && !state.missing) {
+          const snapshot = await attendance(s, id, "register", {
+            ref: s.refs[id] || "direct",
+          });
+          update((d) => {
+            mergeAttendance(d, id, snapshot);
+            hit(d.arrivals?.[id], d.session, "register");
+          });
+          notify("Đăng ký thành công.");
+          return;
+        }
+      } catch (err) {
+        notify(syncError(err));
+        return;
+      } finally {
+        sync(false);
+      }
     }
     update((d) => {
       if (
@@ -164,18 +203,33 @@ export function Detail({ id }: { id: string }) {
         ref: d.refs[id] || "direct",
       });
       log(d, id, "register");
+      hit(d.arrivals?.[id], d.session, "register");
       notify("Đăng ký thành công.");
     });
   }
   return (
     <>
       <div className="crumb">
-        <a href="/events">Workshop & cơ hội</a> / Chi tiết
+        {isContest(e.kind) ? (
+          <a href="/competitions">← Tất cả cuộc thi</a>
+        ) : (
+          <a href="/events">Workshop & cơ hội</a>
+        )}{" "}
+        / Chi tiết
       </div>
       <div className="split">
         <Info event={e} />
         <aside className="stack">
           <div className="panel stack ticket">
+            {referringClub && (
+              <a
+                className="link"
+                href={"/campus/" + referringClub.campus.id + "#tin-clb"}
+              >
+                Giới thiệu bởi {referringClub.name} ·{" "}
+                {referringClub.campus.code}
+              </a>
+            )}
             <div className="between">
               <h3>
                 {reg && s.role === "student" ? "Vé tham dự demo" : status}
@@ -186,11 +240,20 @@ export function Detail({ id }: { id: string }) {
               <>
                 <p className="row mint">
                   <Ticket /> {reg.attended ? "Đã check-in" : "Đã đăng ký"} ·
-                  SV01
+                  {ticketCode(reg.ticket)}
                 </p>
                 <a className="btn primary" href="/me">
                   Xem hồ sơ & vé
                 </a>
+                {[
+                  "Cuộc thi",
+                  "Hackathon",
+                  "Business Case Competition",
+                ].includes(e.kind) && (
+                  <a className="link" href="/match">
+                    Tìm đồng đội theo hồ sơ →
+                  </a>
+                )}
                 <a className="btn" href={schedule(e)} download={e.id + ".ics"}>
                   <CalendarPlus />
                   Thêm vào lịch
@@ -212,7 +275,7 @@ export function Detail({ id }: { id: string }) {
                 </small>
                 <div className="sticky-action">
                   <button
-                    disabled={status !== "Đang mở"}
+                    disabled={syncing || status !== "Đang mở"}
                     className="btn primary w-full"
                     onClick={register}
                   >
@@ -227,6 +290,7 @@ export function Detail({ id }: { id: string }) {
             )}
             {msg && <p role="status">{msg}</p>}
           </div>
+          <OrganizeLink id={id} />
           {reg && s.role === "student" && <Share event={e} friend />}
         </aside>
       </div>
@@ -235,7 +299,21 @@ export function Detail({ id }: { id: string }) {
           <p>Vé sẽ bị hủy và chỗ của bạn sẽ được mở lại.</p>
           <button
             className="btn danger"
-            onClick={() => {
+            disabled={syncing}
+            onClick={async () => {
+              if (reg?.ticket) {
+                sync(true);
+                try {
+                  const snapshot = await attendance(s, id, "cancel");
+                  update((d) => mergeAttendance(d, id, snapshot));
+                } catch (err) {
+                  notify(syncError(err));
+                  set(false);
+                  return;
+                } finally {
+                  sync(false);
+                }
+              }
               update((d) => {
                 d.registrations = d.registrations.filter(
                   (r) => r.userId !== student || r.eventId !== id,
@@ -357,9 +435,13 @@ export function Me() {
   return (
     <div className="stack spaced profile-page">
       <Identity p={p} />
-      <a className="btn primary self-start" href="/match">
-        Ghép đội theo hồ sơ →
-      </a>
+      <CampusPosts personal schools={[p.campus, ...s.joined]} />
+      <div className="row">
+        <a className="btn primary" href="/match">
+          Tìm đội với AI
+        </a>
+        <TeamButton />
+      </div>
       <HackProgress />
       <h2>Lịch & minh chứng</h2>
       {!regs.length && (
@@ -376,6 +458,7 @@ export function Me() {
           <article className="panel stack" key={r.eventId}>
             <div className="between">
               <h3>{e.title}</h3>
+              {r.ticket && <strong>{ticketCode(r.ticket)}</strong>}
               <a className="link" href={"/events/" + e.id}>
                 Vé & mời bạn
               </a>
@@ -440,7 +523,7 @@ export function Me() {
           Tìm mentor
         </a>
         <a className="btn" href="/teams">
-          Tìm đội
+          Đội dự án đang tuyển
         </a>
       </div>
       <h2>Đã lưu</h2>

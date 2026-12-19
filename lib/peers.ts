@@ -71,6 +71,7 @@ export const peers = [
 }));
 export type Peer = (typeof peers)[number];
 export type Connections = {
+  team?: { name: string; idea: string; needs: string[] };
   sent: string[];
   passed: string[];
   matched: string[];
@@ -87,11 +88,47 @@ export const pending = (c?: Connections) =>
   peers.filter(
     (x) => x.invited && !c?.matched.includes(x.id) && !c?.passed.includes(x.id),
   );
+export const teamSkills = [
+  "AI/ML",
+  "Dữ liệu",
+  "Frontend",
+  "Backend",
+  "Mobile",
+  "UI/UX",
+  "Sản phẩm",
+  "Kinh doanh",
+  "Thuyết trình",
+  "DevOps",
+  "Marketing",
+  "Python",
+  "Figma",
+  "Blockchain",
+  "Nghiên cứu",
+] as const;
+export const teamLimit = 3;
+export function teamNeeds(p: Profile, c: Connections) {
+  const focus: Record<string, string[]> = {
+    AI: ["AI/ML", "Backend", "UI/UX"],
+    "Thiết kế": ["UI/UX", "Frontend", "Nghiên cứu"],
+    "Kinh doanh": ["Kinh doanh", "Sản phẩm", "Marketing"],
+    "Lập trình": ["Frontend", "Backend", "DevOps"],
+    "Môi trường": ["Nghiên cứu", "Dữ liệu", "Thuyết trình"],
+  };
+  const covered = [
+    p.skills,
+    ...peers.filter((x) => c.matched.includes(x.id)).map((x) => x.skills),
+  ].flatMap((v) => v.split(",").map((x) => x.trim()));
+  const needs = c.team?.needs.length ? c.team.needs : (focus[p.goal] ?? []);
+  return needs.filter((k) => !covered.includes(k));
+}
 export const peerSchema = learningSchema
-  .extend({ track: z.string().max(60) })
+  .extend({
+    track: z.string().max(60),
+    needs: z.array(z.enum(teamSkills)).max(teamSkills.length).optional(),
+  })
   .strict();
-export const peerInput = (p: Profile) =>
-  peerSchema.parse({ ...learningSchema.parse(p), track: p.track || "" });
+export const peerInput = (p: Profile, needs: string[] = []) =>
+  peerSchema.parse({ ...learningSchema.parse(p), track: p.track || "", needs });
 export const peerOrder = z
   .object({ ids: z.array(z.string().max(25)).length(peers.length) })
   .strict();
@@ -113,30 +150,39 @@ function sameIdea(p: Profile, x: Peer) {
     "on-tap",
   ].some((k) => own.includes(k) && slug(x.idea).includes(k));
 }
-export function reasons(p: Profile, x: Peer) {
+export function reasons(p: Profile, x: Peer, needs: string[] = []) {
   const skills = p.skills
     .split(",")
     .map((v) => v.trim())
     .filter(Boolean);
+  const adds = x.skills.split(", ").filter((v) => needs.includes(v));
   return [
     x.goal === p.goal && "Cùng quan tâm " + p.goal,
+    adds.length > 0 && "Đội cần " + adds.join(", "),
     sameIdea(p, x) && "Có ý tưởng chung",
     x.track === p.track && "Cùng hướng " + x.track,
     x.time === p.time && "Cùng rảnh " + x.time.toLowerCase(),
     p.campus === x.campus && "Cùng trường",
-    skills.length > 0 &&
+    !adds.length &&
+      skills.length > 0 &&
       x.skills.split(", ").some((k) => !skills.includes(k)) &&
       "Bổ sung kỹ năng",
   ].filter(Boolean);
 }
-export function rankPeers(p: Profile, order: string[] = []) {
+export function rankPeers(
+  p: Profile,
+  order: string[] = [],
+  needs: string[] = [],
+) {
   function score(x: Peer) {
     return (
       (x.goal === p.goal ? 100 : 0) +
+      (x.skills.split(", ").some((v) => needs.includes(v)) ? 38 : 0) +
       (sameIdea(p, x) ? 30 : 0) +
       (order.includes(x.id) ? (peers.length - order.indexOf(x.id)) * 2 : 0) +
-      reasons(p, x).length +
-      (x.track === p.track ? 2 : 0)
+      reasons(p, x, needs).length +
+      (x.time === p.time ? 5 : 0) +
+      (x.track === p.track ? 4 : 0)
     );
   }
   return [...peers].sort((a, b) => score(b) - score(a));

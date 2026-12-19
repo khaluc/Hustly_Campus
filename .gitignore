@@ -1,5 +1,6 @@
 node_modules/
 .next/
+.vercel/
 dist/
 out/
 .env*
@@ -8,6 +9,7 @@ out/
 next-env.d.ts
 playwright-report/
 test-results/
+test-results-db/
 qa/
 *.log
 README (1).md

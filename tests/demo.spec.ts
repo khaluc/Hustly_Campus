@@ -11,7 +11,7 @@ test("BTC • lên kế hoạch cuộc thi, xuất poster, sửa, công bố và
   await p.goto("/");
   await p.getByText("Vào demo", { exact: true }).click();
   await p.getByRole("dialog").getByText("Ban tổ chức", { exact: true }).click();
-  await p.locator(".planner").getByText("Cuộc thi", { exact: true }).click();
+  await p.getByLabel("Loại sự kiện").selectOption("Cuộc thi");
   await p
     .getByLabel("Ý tưởng sự kiện")
     .fill("Cuộc thi AI tại TP.HCM cho 100 sinh viên, online trong 4 giờ");
@@ -19,7 +19,9 @@ test("BTC • lên kế hoạch cuộc thi, xuất poster, sửa, công bố và
   await expect(p.locator(".plan-kit")).toContainText("CS-UIT AI Club");
   await expect(p.locator(".plan-facts")).toContainText("Trực tuyến");
   await expect(p.locator(".plan-facts")).toContainText("100 người");
+  await p.getByRole("button", { name: "Nội dung", exact: true }).click();
   await expect(p.getByLabel("Sản phẩm và tiêu chí chấm")).toHaveValue(/100/);
+  await p.getByRole("button", { name: "Kế hoạch", exact: true }).click();
   await p.getByText("Ngân sách và nhà tài trợ đề xuất").click();
   await expect(p.locator(".plan-kit")).toContainText("Tổng dự kiến");
   const prev = await p
@@ -44,6 +46,7 @@ test("BTC • lên kế hoạch cuộc thi, xuất poster, sửa, công bố và
   await expect(p.getByLabel("Tiêu đề")).toHaveValue("Dữ liệu cho cộng đồng");
   await p.getByText("Duyệt bản nháp", { exact: true }).click();
   await p.getByText("Công bố cuộc thi", { exact: true }).click();
+  await p.locator(".quick-share summary").click();
   const url = await p.getByLabel("Liên kết giới thiệu").inputValue();
   const other = await browser.newPage();
   await other.goto(url);
@@ -51,6 +54,10 @@ test("BTC • lên kế hoạch cuộc thi, xuất poster, sửa, công bố và
   await expect(other.locator(".info")).toContainText("Cuộc thi");
   await expect(other.locator("main")).not.toContainText("Tổng dự kiến");
   await other.close();
+  await p.goto("/competitions");
+  await expect(
+    p.locator(".event-card h3").filter({ hasText: "Dữ liệu cho cộng đồng" }),
+  ).toBeVisible();
 });
 test("Sinh viên • ghép đội theo sở thích, lướt thẻ, mời, thu hồi, nhắn sau khi ghép", async ({
   page: p,
@@ -65,6 +72,7 @@ test("Sinh viên • ghép đội theo sở thích, lướt thẻ, mời, thu h�
   await p.getByRole("dialog").getByText("Sinh viên", { exact: true }).click();
   await p.locator("select[name=campus]").selectOption("uit");
   await p.locator("input[name=nickname]").fill("Hồ sơ riêng");
+  await p.getByText("Hướng thi, ý tưởng và liên hệ").click();
   await p.locator("input[name=telegram]").fill("@demoprivate");
   await p.getByRole("radio", { name: "Thiết kế" }).check();
   await p.getByRole("button", { name: "Lưu hồ sơ" }).click();

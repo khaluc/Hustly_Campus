@@ -20,7 +20,7 @@ async function onboarding(p: Page) {
     .first()
     .click();
 }
-test("BTC → đại sứ → sinh viên → check-in → minh chứng → mentor → mời bạn → funnel", async ({
+test("BTC → link CLB → sinh viên → check-in → minh chứng → mentor → mời bạn → funnel", async ({
   page: p,
 }) => {
   const errors: string[] = [];
@@ -43,8 +43,9 @@ test("BTC → đại sứ → sinh viên → check-in → minh chứng → mento
   await button(p, "Duyệt bản nháp").click();
   await button(p, "Công bố workshop").click();
   await expect(p.getByText(/Đã công bố workshop/)).toBeVisible();
+  await p.locator(".quick-share summary").click();
   const href = await p.getByLabel("Liên kết giới thiệu").inputValue();
-  expect(href).toContain("?ref=amb01");
+  expect(href).toContain("?ref=club");
   await expect(p.locator(".share svg").first()).toBeVisible();
   await p.getByText("Mở trang công khai").click();
   await button(p, "Đăng ký với vai sinh viên").click();
@@ -84,9 +85,9 @@ test("BTC → đại sứ → sinh viên → check-in → minh chứng → mento
     "100%",
   ]);
   await expect(
-    p.getByRole("row").filter({ hasText: "Đại sứ An" }).locator("td"),
-  ).toHaveText(["Đại sứ An", "1", "1", "1", "0"]);
-  await role(p, "Đại sứ");
+    p.getByRole("row").filter({ hasText: "Câu lạc bộ" }).locator("td"),
+  ).toHaveText(["Câu lạc bộ", "1", "1", "1", "0"]);
+  await role(p, "Đại diện CLB");
   await expect(p.locator("main")).not.toContainText("SV01");
   await p.locator("footer button").click();
   await button(p, "Đặt lại demo").click();
@@ -94,6 +95,36 @@ test("BTC → đại sứ → sinh viên → check-in → minh chứng → mento
   await expect(p.locator(".hero")).toBeVisible();
   expect((await state(p)).events).toHaveLength(10);
   expect(errors).toEqual([]);
+});
+test("Phiên cũ giữ vé, phân tách nguồn đã ngừng và giữ mã CLB đang dùng", async ({
+  page: p,
+}) => {
+  await p.goto("/");
+  await p.locator(".hero").waitFor();
+  await p.evaluate(() => {
+    const key = "hustly-campus-v1";
+    const s = JSON.parse(localStorage.getItem(key)!);
+    s.role = "obsolete";
+    s.refs = { "hd-0": "old-source", "hd-1": "club-7", "hd-2": "friend" };
+    s.logs.forEach((l: { referralCode: string }) => {
+      l.referralCode = "old-source";
+    });
+    s.registrations[0].ref = "old-source";
+    s.tasks = ["hack-1", "skip-mentor-2", "hd-8Chuẩn bị nội dung giới thiệu"];
+    s.proposals = ["Vai cũ · Đề xuất học bổng"];
+    localStorage.setItem(key, JSON.stringify(s));
+  });
+  await p.reload();
+  await p.locator(".hero").waitFor();
+  const data = await state(p);
+  expect(data.role).toBe("guest");
+  expect(data.registrations[0].ref).toBe("retired");
+  expect(data.logs[0].referralCode).toBe("retired");
+  expect(data.refs).toEqual({ "hd-1": "club-7", "hd-2": "friend" });
+  expect(data.tasks).toEqual(["hack-1", "skip-mentor-2"]);
+  expect(data.proposals[0]).toContain("Đề xuất học bổng");
+  await p.locator("footer button").click();
+  await expect(p.locator("dialog .rolegrid button")).toHaveCount(8);
 });
 test("hủy vé, hết chỗ, đóng, trang ngoài, bộ lọc và tìm kiếm", async ({
   page: p,
@@ -176,6 +207,7 @@ test("responsive, keyboard and public routes", async ({ page: p }) => {
       "/events/hd-0",
       "/mentors",
       "/teams",
+      "/competitions",
       "/hack",
       "/onboarding",
       "/partners",

@@ -6,6 +6,7 @@ import {
 } from "./planner";
 import { peerSchema, peerOrder, rankPeers } from "./peers";
 import { z } from "zod";
+import { candidates, insightSchema, strategySchema } from "./resources";
 import {
   answerSchema,
   assistantContext,
@@ -22,7 +23,7 @@ async function generate<T>(
   schema: z.ZodType<T>,
   input: unknown,
   task: string,
-  timeout = 22000,
+  timeout = 40000,
 ) {
   if (!env.AI_API_KEY || !env.AI_MODEL) return;
   const url =
@@ -32,12 +33,13 @@ async function generate<T>(
   task +=
     " Chỉ trả về đối tượng JSON theo đúng schema sau, không Markdown, không thêm trường. " +
     JSON.stringify(shape);
-  for (let i = 0; i < (timeout > 22000 ? 1 : 2); i++) {
+  const signal = AbortSignal.timeout(timeout);
+  for (let i = 0; i < 2; i++) {
     try {
       const r = await fetch(url, {
         method: "POST",
         redirect: "error",
-        signal: AbortSignal.timeout(timeout),
+        signal,
         headers: {
           "Content-Type": "application/json",
           Authorization: "Bearer " + env.AI_API_KEY,
@@ -60,7 +62,7 @@ async function generate<T>(
         }),
       });
       if (!r.ok) {
-        if (r.status < 500) break;
+        if (r.status < 500 || signal.aborted) break;
         continue;
       }
       const data = await r.json();
@@ -95,7 +97,7 @@ export async function ai(req: Request, env: Env) {
   if (path.endsWith("/peers")) {
     const parsed = peerSchema.safeParse(input);
     if (!parsed.success) return bad();
-    const matches = rankPeers(parsed.data);
+    const matches = rankPeers(parsed.data, [], parsed.data.needs);
     const order = await generate(
       env,
       peerOrder,
@@ -110,7 +112,7 @@ export async function ai(req: Request, env: Env) {
           idea,
         })),
       },
-      "Xếp hạng tất cả ứng viên, cùng mục tiêu trước, sau đó xét ý tưởng, hướng thi, lịch và kỹ năng bổ trợ. Trả về đúng mỗi ID một lần.",
+      "Xếp hạng tất cả ứng viên, cùng mục tiêu trước, sau đó ưu tiên kỹ năng đội còn thiếu trong needs, hướng thi, lịch và ngành học. Trả về đúng mỗi ID một lần.",
     );
     const valid =
       order &&
@@ -120,6 +122,58 @@ export async function ai(req: Request, env: Env) {
       mode: valid ? "AI" : "Chế độ mô phỏng",
       ids: valid ? order.ids : matches.map((x) => x.id),
     });
+  }
+  if (path.endsWith("/planner") && input?.action === "strategy") {
+    const parsed = requestSchema.safeParse(input.request);
+    if (!parsed.success) return bad();
+    const { text, city, size, funds, contribution, objective } = parsed.data;
+    const strategy = await generate(
+      env,
+      strategySchema,
+      { text, city, size, funds, contribution, objective },
+      "Đề xuất một loại sự kiện và hình thức khả thi để đạt mục tiêu, tận dụng nguồn lực và quy mô sinh viên. Giải thích cách dùng nguồn lực bên khởi xướng và một điều kiện cần xác minh trước khi triển khai. Không tự nhận có đối tác, không nêu tên riêng, địa chỉ, chi phí hay số liệu ước đoán.",
+    );
+    return Response.json(
+      strategy ? { mode: "AI", strategy } : { mode: "Chế độ mô phỏng" },
+    );
+  }
+  if (path.endsWith("/planner") && input?.action === "match") {
+    const parsed = briefSchema.safeParse(input.brief);
+    if (
+      !parsed.success ||
+      !Number.isFinite(Date.parse(parsed.data.start + ":00+07:00"))
+    )
+      return bad();
+    const b = parsed.data;
+    const pool = candidates(b).map(({ id, group, reason }) => ({
+      id,
+      group,
+      reason,
+    }));
+    const result = await generate(
+      env,
+      insightSchema,
+      {
+        topic: b.topic,
+        goal: b.goal,
+        audience: b.audience,
+        format: b.format,
+        eventType: b.eventType,
+        capacity: b.capacity,
+        pool,
+      },
+      "Xếp ứng viên trong từng nhóm theo mức phù hợp với đối tượng, mục tiêu, lịch và chuyên môn. Mỗi id trong pool xuất hiện đúng một lần, tốt nhất trước. Viết pitch là 1 câu tiếng Việt thuyết phục ứng viên dựa vào mục tiêu của họ và chủ đề cụ thể, dùng ngay trong thư mời. Không nêu số tiền, số liệu, thời gian, tên riêng, liên hệ hay khẳng định hợp tác. Giới hạn mỗi pitch trong 160 ký tự.",
+      65000,
+    );
+    const ids = new Set(result?.matches.map((x) => x.id));
+    if (
+      result &&
+      result.matches.length === pool.length &&
+      ids.size === pool.length &&
+      pool.every((c) => ids.has(c.id))
+    )
+      return Response.json({ mode: "AI", insights: result });
+    return Response.json({ mode: "Chế độ mô phỏng" });
   }
   if (path.endsWith("/planner")) {
     const parsed = requestSchema.safeParse(input);
@@ -169,12 +223,16 @@ export async function ai(req: Request, env: Env) {
       env,
       planSchema,
       { ...b, club: organizers.find((c) => c.id === b.organizerId)?.name },
-      "Lập nội dung theo eventType trong brief (mặc định Workshop). Cuộc thi cần quy tắc đội, hạn nộp, cách nộp và tiêu chí chấm 100 điểm trong outcomes. agenda là chuỗi nhiều dòng theo phút, đủ thời lượng. Giữ nguyên tên chủ đề ở title. Không bịa danh tính, đối tác, lịch, URL, giải thưởng hay tên cơ hội. Chỉ đề xuất loại hoạt động.",
+      "Lập nội dung theo eventType trong brief (mặc định Workshop). Cuộc thi cần quy tắc đội, hạn nộp, cách nộp và tiêu chí chấm 100 điểm trong outcomes. agenda là chuỗi nhiều dòng theo phút, đủ thời lượng. Giữ nguyên tên chủ đề ở title. Không bịa danh tính, đối tác, lịch, URL, giải thưởng hay tên cơ hội. Chỉ đề xuất loại hoạt động. Mỗi trường dưới 550 ký tự.",
+      65000,
     );
     return Response.json({
       mode: result ? "AI" : "Chế độ mô phỏng",
       plan:
-        result || (b.eventType === "Cuộc thi" ? samplePlan(b) : fallback(b)),
+        result ||
+        (b.eventType && b.eventType !== "Workshop"
+          ? samplePlan(b)
+          : fallback(b)),
     });
   }
   const parsed = matchSchema.safeParse(input);

@@ -17,6 +17,7 @@ test("QR opens the public workshop in a separate browser without profile or budg
   await p.getByLabel("Tiêu đề").fill("Buổi học thử");
   await p.getByRole("button", { name: "Duyệt bản nháp" }).click();
   await p.getByRole("button", { name: "Công bố workshop" }).click();
+  await p.locator(".quick-share summary").click();
   const url = await p.getByLabel("Liên kết giới thiệu").inputValue();
   await p.getByRole("button", { name: "Phóng to mã QR" }).click();
   const qr = PNG.sync.read(
@@ -33,7 +34,7 @@ test("QR opens the public workshop in a separate browser without profile or budg
   ).not.toContain("INTERNAL-ONLY");
   await other.close();
 });
-test("mobile studio, role privacy, ambassador and team decisions", async ({
+test("mobile studio, role privacy, club and team decisions", async ({
   page: p,
 }) => {
   await p.setViewportSize({ width: 360, height: 780 });
@@ -48,7 +49,7 @@ test("mobile studio, role privacy, ambassador and team decisions", async ({
   }
   await p.goto("/");
   await p.getByText("Tổ chức cùng Hustly", { exact: true }).first().click();
-  await p.locator(".metrics").waitFor();
+  await p.locator(".planner").waitFor();
   await check("org");
   await p.getByRole("link", { name: "Tạo workshop" }).click();
   await p.getByLabel("Chủ đề").waitFor();
@@ -72,12 +73,13 @@ test("mobile studio, role privacy, ambassador and team decisions", async ({
   await p.getByRole("button", { name: "Yêu cầu vào đội" }).first().click();
   await p.locator("footer button").click();
   await p.getByRole("button", { name: "CLB / BTC", exact: true }).click();
+  await p.locator(".task-nav").getByText("Quản lý").click();
   await p.getByRole("button", { name: "Từ chối" }).click();
   await expect(p.getByText(/Đã từ chối/)).toBeVisible();
   await p.locator("footer button").click();
-  await p.getByRole("button", { name: "Đại sứ", exact: true }).click();
-  await p.locator(".metrics").waitFor();
-  await check("amb");
+  await p.getByRole("button", { name: "Đại diện CLB", exact: true }).click();
+  await p.getByLabel("CLB đang đại diện").waitFor();
+  await check("club");
   for (const path of ["/onboarding", "/me", "/organizer"]) {
     await p.goto(path);
     await p.locator("main").waitFor();
@@ -123,6 +125,7 @@ test("automated WCAG contrast checks", async ({ page: p }) => {
     "/onboarding",
     "/events/hd-0",
     "/hack",
+    "/competitions",
     "/mentors",
   ]) {
     await p.goto(path);

@@ -8,6 +8,8 @@ import {
   Check,
   CalendarDays,
 } from "lucide-react";
+import { QRCodeCanvas } from "qrcode.react";
+import { hit, type Attribution } from "@/lib/promotion";
 import { locations } from "@/lib/directory";
 import {
   makeDraft,
@@ -21,6 +23,8 @@ import {
 } from "@/lib/planner";
 import {
   type Brief,
+  eventTypes,
+  isContest,
   type Plan,
   briefSchema,
   planSchema,
@@ -30,45 +34,74 @@ import {
 } from "@/lib/model";
 import { navigate, useApp } from "./ui";
 
+export async function planFrom(input: RequestPlan) {
+  let draft = makeDraft(input);
+  try {
+    const res = await fetch("/api/ai/planner", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+      signal: AbortSignal.timeout(72000),
+    });
+    if (!res.ok) throw Error();
+    const data = await res.json();
+    draft = {
+      brief: briefSchema.parse(data.brief),
+      plan: planSchema.parse(data.plan),
+      notes: String(data.notes),
+      mode: data.mode === "AI" ? "AI" : "Chế độ mô phỏng",
+    };
+  } catch {
+    draft.mode = "Chế độ mô phỏng · Không kết nối được máy chủ";
+  }
+  return draft;
+}
 export function Planner({
   initial = "Workshop",
+  source,
 }: {
+  source?: Attribution;
   initial?: RequestPlan["kind"];
 }) {
   const { s, update } = useApp();
   const [kind, choose] = useState(initial),
     [city, place] = useState("TP. Hồ Chí Minh"),
     [text, write] = useState(""),
+    [funds, setFunds] = useState(""),
+    [size, setSize] = useState(""),
     [busy, wait] = useState(false),
     [warning, setWarning] = useState("");
   const example =
     kind === "Workshop"
       ? "Workshop AI cho 80 sinh viên năm nhất, thực hành chatbot trong 2 giờ"
-      : "Cuộc thi thiết kế ứng dụng xanh cho 120 sinh viên, thi theo đội";
+      : kind === "Talkshow"
+        ? "Talkshow về nghề thiết kế cho 100 sinh viên"
+        : kind === "Bootcamp"
+          ? "Bootcamp lập trình web cho 40 sinh viên"
+          : kind === "Business Case Competition"
+            ? "Business Case Competition về chiến lược kinh doanh bán lẻ cho 120 sinh viên"
+            : kind + " thiết kế ứng dụng xanh cho 120 sinh viên, thi theo đội";
   async function create() {
     if (busy || text.trim().length < 2) return;
-    const input = { text: text.trim(), kind, city };
+    if (
+      (size && (!Number.isInteger(+size) || +size < 1 || +size > 2000)) ||
+      (funds && (!Number.isInteger(+funds) || +funds < 0 || +funds > 1e9))
+    ) {
+      setWarning(
+        "Số người từ 1 đến 2.000. Nhập ngân sách bằng đồng, tối đa 1 tỷ.",
+      );
+      return;
+    }
+    const input = {
+      text: text.trim(),
+      kind,
+      city,
+      funds: funds ? +funds : undefined,
+      size: size ? +size : undefined,
+    };
     wait(true);
     setWarning("");
-    let draft = makeDraft(input);
-    try {
-      const res = await fetch("/api/ai/planner", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
-        signal: AbortSignal.timeout(69000),
-      });
-      if (!res.ok) throw Error();
-      const data = await res.json();
-      draft = {
-        brief: briefSchema.parse(data.brief),
-        plan: planSchema.parse(data.plan),
-        notes: String(data.notes),
-        mode: data.mode === "AI" ? "AI" : "Chế độ mô phỏng",
-      };
-    } catch {
-      draft.mode = "Chế độ mô phỏng · Không kết nối được máy chủ";
-    }
+    const draft = await planFrom(input);
     if (
       s.studio?.plan &&
       !window.confirm("Thay bản nháp đang lưu bằng kế hoạch mới?")
@@ -77,9 +110,14 @@ export function Planner({
       return;
     }
     update((d) => {
+      const old = d.opportunities?.find(
+        (x) => x.id === d.studio?.network?.originId,
+      );
+      if (old) old.status = "Đang chờ";
       d.studio = draft;
       d.role = "org";
     });
+    hit(source, s.session, "plan");
     navigate("/organizer/new");
   }
   return (
@@ -89,22 +127,23 @@ export function Planner({
           <Sparkles size={18} />
           AI Event Studio
         </span>
-        <span className="muted">01 / 03 · Ý tưởng</span>
+        <span className="muted">Dùng thử miễn phí</span>
       </div>
       <h2>Bạn muốn tổ chức gì?</h2>
       <div className="plan-options">
-        <div className="switcher">
-          {(["Workshop", "Cuộc thi"] as const).map((k) => (
-            <button
-              key={k}
-              disabled={busy}
-              aria-pressed={kind === k}
-              onClick={() => choose(k)}
-            >
-              {k}
-            </button>
-          ))}
-        </div>
+        <label>
+          Loại sự kiện
+          <select
+            aria-label="Loại sự kiện"
+            value={kind}
+            onChange={(e) => choose(e.target.value as RequestPlan["kind"])}
+            disabled={busy}
+          >
+            {eventTypes.map((k) => (
+              <option key={k}>{k}</option>
+            ))}
+          </select>
+        </label>
         <label>
           <MapPin size={19} />
           <select
@@ -130,12 +169,46 @@ export function Planner({
           write(v);
           const c = requestedCity(v);
           if (c) place(c);
-          if (/cuộc thi|hackathon/i.test(v)) choose("Cuộc thi");
+          if (/hackathon/i.test(v)) choose("Hackathon");
+          else if (/business case/i.test(v))
+            choose("Business Case Competition");
+          else if (/bootcamp/i.test(v)) choose("Bootcamp");
+          else if (/talkshow|tọa đàm/i.test(v)) choose("Talkshow");
+          else if (/cuộc thi/i.test(v) && !isContest(kind)) choose("Cuộc thi");
           else if (/workshop/i.test(v)) choose("Workshop");
           setWarning("");
         }}
         placeholder={example}
       />
+      <details className="fold optional-fields">
+        <summary>Ngân sách và quy mô (tùy chọn)</summary>
+        <div className="formgrid">
+          <label>
+            Ngân sách hiện có (đồng)
+            <input
+              disabled={busy}
+              type="number"
+              min={0}
+              max={1e9}
+              value={funds}
+              onChange={(e) => setFunds(e.target.value)}
+              placeholder="VD 20000000"
+            />
+          </label>
+          <label>
+            Quy mô dự kiến (người)
+            <input
+              disabled={busy}
+              type="number"
+              min={1}
+              max={2000}
+              value={size}
+              onChange={(e) => setSize(e.target.value)}
+              placeholder="Theo ý tưởng hoặc tự đề xuất"
+            />
+          </label>
+        </div>
+      </details>
       <div className="between">
         <button
           className="plain link"
@@ -180,7 +253,16 @@ function download(href: string, name: string) {
   link.download = name;
   link.click();
 }
-export function EventArtwork({ b, p }: { b: Brief; p: Plan }) {
+export function EventArtwork({
+  b,
+  p,
+  qrUrl,
+}: {
+  b: Brief;
+  p: Plan;
+  qrUrl?: string;
+}) {
+  const qr = useRef<HTMLCanvasElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, set] = useState(false),
     [issue, fail] = useState(false);
@@ -315,6 +397,37 @@ export function EventArtwork({ b, p }: { b: Brief; p: Plan }) {
         33,
         1000,
       );
+      if (qrUrl && qr.current) {
+        ctx.fillStyle = "#fff8ee";
+        ctx.fillRect(0, 1152, 1080, 288);
+        ctx.drawImage(qr.current, 810, 1164, 258, 258);
+        ctx.textAlign = "left";
+        line("QUÉT MÃ ĐỂ ĐĂNG KÝ", 52, 1220, 57, 735, red);
+        line(
+          "Hạn đăng ký · " +
+            hour(b.closeAt || time) +
+            " · " +
+            dateText(b.closeAt || time),
+          52,
+          1293,
+          32,
+          728,
+          ink,
+          false,
+        );
+        line("Organized with Hustly Campus", 52, 1372, 34, 710, ink, false);
+      } else {
+        ctx.fillStyle = "#f9eee6";
+        ctx.fillRect(0, 1363, 1080, 77);
+        line(
+          "Organized with Hustly Campus   ·   " +
+            ("id" in b ? "DEMO" : "BẢN NHÁP"),
+          540,
+          1399,
+          34,
+          980,
+        );
+      }
       set(true);
     }
     render().catch(() => {
@@ -323,7 +436,7 @@ export function EventArtwork({ b, p }: { b: Brief; p: Plan }) {
     return () => {
       stopped = true;
     };
-  }, [b, p.title, school.name]);
+  }, [b, p.title, school.name, qrUrl]);
   return (
     <div className="stack poster-download">
       <canvas
@@ -333,6 +446,17 @@ export function EventArtwork({ b, p }: { b: Brief; p: Plan }) {
         role="img"
         aria-label={"Poster " + p.title}
       />
+      {qrUrl && (
+        <div hidden>
+          <QRCodeCanvas
+            ref={qr}
+            value={qrUrl}
+            size={258}
+            marginSize={4}
+            level="M"
+          />
+        </div>
+      )}
       {issue ? (
         <p role="alert">
           Chưa tải được minh họa. Hãy tải lại trang để thử lại.
@@ -349,7 +473,7 @@ export function EventArtwork({ b, p }: { b: Brief; p: Plan }) {
           }
         >
           <Download />
-          Tải poster PNG
+          {qrUrl ? "Tải poster có QR" : "Tải poster PNG"}
         </button>
       )}
     </div>
@@ -360,11 +484,13 @@ export function PlanKit({
   b,
   p,
   notes,
+  editTitle,
   edit,
 }: {
   b: Brief;
   p: Plan;
   notes?: string;
+  editTitle?: (value: string) => void;
   edit?: (value: string) => void;
 }) {
   const { school, channel, club, url, clubUrl, budget, sponsor, message } =
@@ -387,9 +513,7 @@ export function PlanKit({
     p.agenda,
     "Điều kiện tham gia",
     p.prerequisites,
-    b.eventType === "Cuộc thi"
-      ? "Sản phẩm và tiêu chí chấm"
-      : "Kết quả học tập",
+    isContest(b.eventType) ? "Sản phẩm và tiêu chí chấm" : "Kết quả học tập",
     p.outcomes,
     "Tiêu chí chuyên môn",
     p.mentorCriteria,
@@ -419,7 +543,18 @@ export function PlanKit({
         <span className="eyebrow">
           {edit ? "02 / 03 · Kế hoạch dự kiến" : "Kế hoạch đã duyệt"}
         </span>
-        <h2>{p.title || "Chưa đặt tên"}</h2>
+        {editTitle ? (
+          <label>
+            Tiêu đề
+            <input
+              value={p.title}
+              maxLength={180}
+              onChange={(e) => editTitle(e.target.value)}
+            />
+          </label>
+        ) : (
+          <h2>{p.title || "Chưa đặt tên"}</h2>
+        )}
         <div className="row plan-facts">
           <b>{kindLabel(b)}</b>
           <b>{b.format}</b>
@@ -430,18 +565,18 @@ export function PlanKit({
           <strong>{school.name}</strong>
           <p>{b.location}</p>
         </div>
-        <div className="plan-timeline">
-          <h3>
+        <details className="plan-timeline">
+          <summary>
             <CalendarDays size={19} /> Lịch tổ chức · GMT+7
-          </h3>
+          </summary>
           {days.map(([date, desc], i) => (
             <div key={i}>
               <b>{date}</b>
               <span>{desc}</span>
             </div>
           ))}
-        </div>
-        <details open>
+        </details>
+        <details>
           <summary>Liên hệ trường và CLB</summary>
           <div className="stack">
             {club && (
@@ -522,7 +657,7 @@ export function PlanKit({
           )}
         </details>
         <small>
-          Trường, phòng và tài trợ chưa được xác nhận. Dự toán minh họa. Không
+          Xem xác nhận tại mục Nguồn lực tổ chức. Đây là dự toán ban đầu. Không
           tự gửi thư, đặt phòng hay liên hệ đối tác.
         </small>
         <button

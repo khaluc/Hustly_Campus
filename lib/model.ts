@@ -21,29 +21,38 @@ export const campuses = universities.map((c) => ({
         : "Đại học",
 }));
 export const clubs = [
-  "CLB AI Lab",
-  "CLB Design Hub",
-  "CLB Khởi nghiệp",
-  "CLB Sống xanh",
-  "CLB Lập trình",
-  "CLB Nhiếp ảnh",
-].map((name, i) => ({
+  ["CLB AI Lab", "hust", "AI · Dữ liệu"],
+  ["CLB Design Hub", "ud", "Thiết kế · Sản phẩm"],
+  ["CLB Khởi nghiệp", "ueh", "Kinh doanh · Marketing"],
+  ["CLB Sống xanh", "ctu", "Môi trường"],
+  ["CLB Lập trình", "hust", "Lập trình · Web"],
+  ["CLB Nhiếp ảnh", "ud", "Nhiếp ảnh"],
+  ["CLB Dữ liệu trẻ", "uit", "AI · Dữ liệu"],
+  ["CLB Sáng tạo kỹ thuật", "hcmut", "Lập trình · AI · Môi trường"],
+  ["CLB Thiết kế số", "tdtu", "Thiết kế · Sản phẩm"],
+].map(([name, school, topics], i) => ({
   name,
-  id: "club-" + i,
-  campus: campuses[i % 4],
+  topics,
+  id: `club-${i}` as const,
+  campus: campuses.find((c) => c.id === school)!,
   verified: i !== 3 && i !== 5,
 }));
-// A student can propose a workshop even where no demo club exists.
+// Preserve the existing organizer IDs. A suggested outreach partner is never
+// made the organizer by default just because the event is held at its school.
+const originalHosts = clubs.filter((c) =>
+  ["hust", "ud", "ueh", "ctu"].includes(c.campus.id),
+);
 export const organizers = [
-  ...clubs,
+  ...originalHosts,
   ...campuses
-    .filter((c) => !clubs.some((v) => v.campus.id === c.id))
+    .filter((c) => !originalHosts.some((v) => v.campus.id === c.id))
     .map((campus) => ({
       id: "group-" + campus.id,
       campus,
       name: "Nhóm sinh viên demo",
       verified: false,
     })),
+  ...clubs.filter((c) => !originalHosts.includes(c)),
 ];
 export const goals = [
   "AI",
@@ -94,7 +103,7 @@ export const roles = {
   guest: "Khách",
   student: "Sinh viên",
   org: "CLB / BTC",
-  amb: "Đại sứ",
+  club: "Đại diện CLB",
   mentor: "Mentor",
   school: "Nhà trường",
   partner: "Doanh nghiệp",
@@ -105,7 +114,7 @@ export const home: Record<Role, string> = {
   guest: "/",
   student: "/me",
   org: "/organizer",
-  amb: "/ambassador",
+  club: "/club",
   mentor: "/mentor",
   school: "/school",
   partner: "/partners",
@@ -114,14 +123,29 @@ export const home: Record<Role, string> = {
 export const sources = {
   direct: "Trực tiếp",
   club: "Câu lạc bộ",
-  amb01: "Đại sứ An",
-  amb02: "Đại sứ Bình",
   friend: "Bạn bè",
 };
-export type Source = keyof typeof sources;
+export type ClubId = (typeof clubs)[number]["id"];
+export type Source = keyof typeof sources | ClubId | "retired";
+export const sourceName = (id: Source) =>
+  id === "retired"
+    ? "Nguồn cũ"
+    : Object.hasOwn(sources, id)
+      ? sources[id as keyof typeof sources]
+      : (clubs.find((c) => c.id === id)?.name ?? "Chưa rõ nguồn");
 const short = z.string().trim().min(1).max(180);
+export const eventTypes = [
+  "Workshop",
+  "Cuộc thi",
+  "Hackathon",
+  "Business Case Competition",
+  "Talkshow",
+  "Bootcamp",
+] as const;
+export const isContest = (kind?: string) =>
+  ["Cuộc thi", "Hackathon", "Business Case Competition"].includes(kind ?? "");
 export const briefSchema = z.object({
-  eventType: z.enum(["Workshop", "Cuộc thi"]).optional(),
+  eventType: z.enum(eventTypes).optional(),
   closeAt: z.iso.datetime({ offset: true }).optional(),
   topic: short,
   goal: short,
@@ -254,7 +278,7 @@ export function publish(b: Brief, p: Plan, id: string): Activity {
     ...b,
     ...p,
     id,
-    art: b.eventType === "Cuộc thi" ? 2 : 0,
+    art: isContest(b.eventType) ? 2 : 0,
     kind: b.eventType || "Workshop",
     price: 0,
     origin: "internal",
@@ -386,6 +410,7 @@ export type Log = {
   referralCode: Source;
 };
 export type Registration = {
+  ticket?: string;
   eventId: string;
   userId: string;
   ref: Source;
@@ -396,6 +421,7 @@ export type Decision = "Đang chờ" | "Đã chấp nhận" | "Đã từ chối"
 export type State = {
   version: 1;
   session: string;
+  cloud?: Record<string,{owner?:string; count:number}>;
   role: Role;
   profile?: Profile;
   competition?: {
@@ -408,10 +434,20 @@ export type State = {
   registrations: Registration[];
   logs: Log[];
   refs: Record<string, Source>;
+  outreach?: {
+    eventId: string;
+    clubId: ClubId;
+    message: string;
+    status: Decision;
+  }[];
   saved: string[];
   joined: string[];
   requests: Record<string, Decision>;
   proposals: string[];
+  campaigns?: Record<string, import("./promotion").Key>;
+  arrivals?: Record<string, import("./promotion").Attribution>;
+  opportunities?: import("./resources").Opportunity[];
+  partnerships?: Record<string, import("./resources").Network>;
   matching?: import("./peers").Connections;
   studio?: {
     brief: Brief;
@@ -419,6 +455,7 @@ export type State = {
     mode?: string;
     approved?: boolean;
     notes?: string;
+    network?: import("./resources").Network;
   };
   runbooks?: Record<string, string>;
   focus?: string;
@@ -426,6 +463,28 @@ export type State = {
   feedback: Record<string, string>;
   tasks: string[];
 };
+// Keep previous attendance and conversions without attributing them to active channels.
+export function normalizeChannels(s: State) {
+  if (!Object.hasOwn(roles, s.role)) s.role = "guest";
+  const active = (ref: Source) =>
+    Object.hasOwn(sources, ref) || clubs.some((c) => c.id === ref);
+  for (const [id, ref] of Object.entries(s.refs))
+    if (!active(ref)) delete s.refs[id];
+  for (const r of s.registrations) if (!active(r.ref)) r.ref = "retired";
+  for (const log of s.logs)
+    if (!active(log.referralCode)) log.referralCode = "retired";
+  s.proposals = s.proposals.map((text) =>
+    text.replace(/^[^·]+ · /, "Đối tác · "),
+  );
+  s.tasks = s.tasks.filter(
+    (key) =>
+      ![
+        "Chuẩn bị nội dung giới thiệu",
+        "Chia sẻ trong nhóm được phép",
+        "Tổng hợp phản hồi sau workshop",
+      ].some((task) => key.endsWith(task)),
+  );
+}
 export const student = "sv-demo";
 export function seed(): State {
   const s: State = {
@@ -458,7 +517,7 @@ export function seed(): State {
   return s;
 }
 export const seats = (e: Activity, s: State) =>
-  e.capacity - s.registrations.filter((r) => r.eventId === e.id).length;
+  e.capacity - (s.cloud?.[e.id]?.count ?? s.registrations.filter((r) => r.eventId === e.id).length);
 export function availability(e: Activity, s: State, now = Date.now()) {
   return e.status !== "published"
     ? "Tạm ẩn"

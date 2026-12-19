@@ -90,9 +90,22 @@ test("Ảnh tải từ máy, nhập trường ngoài danh mục và xem mentor t
   for (const path of ["/mentors", "/", "/campus/hust"]) {
     await p.goto(path);
     const marks = p.locator(".mentor-mark");
-    await expect(marks).toHaveText(
-      Array(path === "/campus/hust" ? 2 : 6).fill("hustly"),
+    const count = path === "/campus/hust" ? 2 : 6;
+    await expect(marks).toHaveCount(count);
+    for (const mark of await marks.all()) {
+      await expect(mark).toBeVisible();
+      await expect(mark).toHaveCSS("background-image", /\/mentors\.webp/);
+    }
+    const positions = await marks.evaluateAll((nodes) =>
+      nodes.map((el) => getComputedStyle(el).backgroundPosition),
     );
-    await expect(marks.first()).toHaveCSS("background-image", "none");
+    expect(new Set(positions).size).toBe(count);
+    const decoded = await p.evaluate(async () => {
+      const image = new Image();
+      image.src = "/mentors.webp";
+      await image.decode();
+      return image.naturalWidth > 0 && image.naturalHeight > 0;
+    });
+    expect(decoded).toBe(true);
   }
 });

@@ -10,6 +10,7 @@ import {
 import { CampusPicker } from "./CampusPicker";
 import { tracks, trackLabel } from "./Hack";
 import { Modal, useApp } from "./ui";
+import { teamSkills as skills } from "@/lib/peers";
 
 const palette = [
   "#fa9e79",
@@ -22,23 +23,7 @@ const palette = [
   "#ac9aea",
 ];
 const pixelIds = Array.from({ length: 22 }, (_, i) => "pixel-" + i);
-const skills = [
-  "AI/ML",
-  "Dữ liệu",
-  "Frontend",
-  "Backend",
-  "Mobile",
-  "UI/UX",
-  "Sản phẩm",
-  "Kinh doanh",
-  "Thuyết trình",
-  "DevOps",
-  "Marketing",
-  "Python",
-  "Figma",
-  "Blockchain",
-  "Nghiên cứu",
-];
+
 export function Avatar({ id, name }: { id?: string; name?: string }) {
   if (id?.startsWith("data:image/webp;base64,"))
     return (
@@ -151,6 +136,7 @@ function Editor({ safe, close }: { safe: string; close?: () => void }) {
     ),
     [err, error] = useState(""),
     [busy, setBusy] = useState(false);
+  const quick = !p && safe === "/match";
   const file = useRef<HTMLInputElement>(null);
   function save(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -184,12 +170,12 @@ function Editor({ safe, close }: { safe: string; close?: () => void }) {
     else location.assign(safe);
   }
   return (
-    <form className="editor" onSubmit={save}>
+    <form className={quick ? "editor quick-profile" : "editor"} onSubmit={save}>
       <small>
         Hồ sơ demo lưu trên trình duyệt này. Hãy dùng tên và thông tin liên hệ
         giả lập.
       </small>
-      <div className="edit-grid">
+      <div className={quick ? "stack" : "edit-grid"}>
         <label>
           Tên hiển thị <em>*</em>
           <input
@@ -200,15 +186,17 @@ function Editor({ safe, close }: { safe: string; close?: () => void }) {
             onChange={(e) => setName(e.target.value)}
           />
         </label>
-        <label>
-          Telegram
-          <input
-            name="telegram"
-            placeholder="@tendemo"
-            maxLength={33}
-            defaultValue={p?.telegram}
-          />
-        </label>
+        {!quick && (
+          <label>
+            Telegram
+            <input
+              name="telegram"
+              placeholder="@tendemo"
+              maxLength={33}
+              defaultValue={p?.telegram}
+            />
+          </label>
+        )}
       </div>
       <CampusPicker
         customName={p?.customSchool || ""}
@@ -216,111 +204,117 @@ function Editor({ safe, close }: { safe: string; close?: () => void }) {
           p?.campus || (safe.startsWith("/campus/") ? safe.split("/")[2] : "")
         }
       />
-      <fieldset>
-        <legend>Ảnh đại diện</legend>
-        <input
-          type="file"
-          hidden
-          className="hidden"
-          aria-label="Tệp ảnh đại diện"
-          accept="image/png,image/jpeg,image/webp"
-          ref={file}
-          onChange={async (e) => {
-            const img = e.target.files?.[0];
-            e.target.value = "";
-            if (!img) return;
-            setBusy(true);
-            error("");
-            try {
-              pick(await photo(img));
-            } catch {
-              error("Chọn ảnh PNG, JPEG hoặc WebP dưới 5 MB.");
-            } finally {
-              setBusy(false);
-            }
-          }}
-        />
-        <div className="face-grid">
-          <button
-            className="add-photo"
-            disabled={busy}
-            type="button"
-            onClick={() => file.current?.click()}
-            aria-label="Tải ảnh lên"
-          >
-            {avatar.startsWith("data:") ? (
-              <Avatar id={avatar} />
-            ) : (
-              <>
-                <ImagePlus size={18} />
-                Ảnh
-              </>
-            )}
-          </button>
-          {["auto", ...pixelIds].map((v, i) => (
-            <button
-              key={v}
-              type="button"
-              disabled={busy}
-              aria-label={i ? "Avatar " + i : "Dùng tên viết tắt"}
-              aria-pressed={avatar === v}
-              onClick={() => pick(v)}
-            >
-              <Avatar id={v} name={name} />
-              {avatar === v && <Check size={15} />}
-            </button>
-          ))}
+      <details className="profile-extra" open={!quick || undefined}>
+        <summary>Ảnh đại diện và thông tin học tập</summary>
+        <div className="stack">
+          <fieldset>
+            <legend>Ảnh đại diện</legend>
+            <input
+              type="file"
+              hidden
+              className="hidden"
+              aria-label="Tệp ảnh đại diện"
+              accept="image/png,image/jpeg,image/webp"
+              ref={file}
+              onChange={async (e) => {
+                const img = e.target.files?.[0];
+                e.target.value = "";
+                if (!img) return;
+                setBusy(true);
+                error("");
+                try {
+                  pick(await photo(img));
+                } catch {
+                  error("Chọn ảnh PNG, JPEG hoặc WebP dưới 5 MB.");
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            />
+            <div className="face-grid">
+              <button
+                className="add-photo"
+                disabled={busy}
+                type="button"
+                onClick={() => file.current?.click()}
+                aria-label="Tải ảnh lên"
+              >
+                {avatar.startsWith("data:") ? (
+                  <Avatar id={avatar} />
+                ) : (
+                  <>
+                    <ImagePlus size={18} />
+                    Ảnh
+                  </>
+                )}
+              </button>
+              {["auto", ...pixelIds].map((v, i) => (
+                <button
+                  key={v}
+                  type="button"
+                  disabled={busy}
+                  aria-label={i ? "Avatar " + i : "Dùng tên viết tắt"}
+                  aria-pressed={avatar === v}
+                  onClick={() => pick(v)}
+                >
+                  <Avatar id={v} name={name} />
+                  {avatar === v && <Check size={15} />}
+                </button>
+              ))}
+            </div>
+            <small>
+              Chọn nhân vật, dùng tên viết tắt hoặc tải ảnh từ máy (tối đa 5
+              MB).
+            </small>
+          </fieldset>
+          <div className="edit-grid">
+            <label>
+              Ngành học
+              <input
+                maxLength={80}
+                name="major"
+                defaultValue={p?.major}
+                placeholder="Khoa học máy tính"
+              />
+            </label>
+            <label>
+              Năm học
+              <select name="year" defaultValue={p?.year || ""}>
+                <option value="">Chọn năm học</option>
+                {[
+                  "Năm 1",
+                  "Năm 2",
+                  "Năm 3",
+                  "Năm 4",
+                  "Năm 5",
+                  "Năm 6",
+                  "Sau đại học",
+                  "Đã tốt nghiệp",
+                ].map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Vai trò trong đội
+              <input
+                maxLength={60}
+                name="position"
+                defaultValue={p?.position}
+                placeholder="VD. Lập trình viên"
+              />
+            </label>
+            <label>
+              Lịch rảnh
+              <select name="time" defaultValue={p?.time}>
+                {times.map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </label>
+          </div>
         </div>
-        <small>
-          Chọn nhân vật, dùng tên viết tắt hoặc tải ảnh từ máy (tối đa 5 MB).
-        </small>
-      </fieldset>
-      <div className="edit-grid">
-        <label>
-          Ngành học
-          <input
-            maxLength={80}
-            name="major"
-            defaultValue={p?.major}
-            placeholder="Khoa học máy tính"
-          />
-        </label>
-        <label>
-          Năm học
-          <select name="year" defaultValue={p?.year || ""}>
-            <option value="">Chọn năm học</option>
-            {[
-              "Năm 1",
-              "Năm 2",
-              "Năm 3",
-              "Năm 4",
-              "Năm 5",
-              "Năm 6",
-              "Sau đại học",
-              "Đã tốt nghiệp",
-            ].map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Vai trò trong đội
-          <input
-            maxLength={60}
-            name="position"
-            defaultValue={p?.position}
-            placeholder="VD. Lập trình viên"
-          />
-        </label>
-        <label>
-          Lịch rảnh
-          <select name="time" defaultValue={p?.time}>
-            {times.map((t) => (
-              <option key={t}>{t}</option>
-            ))}
-          </select>
-        </label>
-      </div>
+      </details>
       <fieldset>
         <legend>Kỹ năng · {tags.length}/8</legend>
         <div className="row skill-picker">
@@ -360,37 +354,48 @@ function Editor({ safe, close }: { safe: string; close?: () => void }) {
           ))}
         </div>
       </fieldset>
-      <label>
-        Hướng thi HACK@HUSTLY
-        <select name="track" defaultValue={chosen?.name ?? p?.track ?? ""}>
-          <option value="">Chưa chọn</option>
-          {tracks.map((t, i) => (
-            <option key={t.name} value={t.name}>
-              {trackLabel(i)}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Giới thiệu bản thân
-        <textarea
-          name="bio"
-          maxLength={380}
-          rows={3}
-          defaultValue={p?.bio}
-          placeholder="Bạn muốn xây gì và có thể đóng góp gì cho đội?"
-        />
-      </label>
-      <label>
-        GitHub
-        <input
-          type="url"
-          name="github"
-          maxLength={65}
-          placeholder="https://github.com/tendemo"
-          defaultValue={p?.github}
-        />
-      </label>
+      <details className="profile-extra" open={!quick || undefined}>
+        <summary>Hướng thi, ý tưởng và liên hệ</summary>
+        <div className="stack">
+          {quick && (
+            <label>
+              Telegram
+              <input name="telegram" placeholder="@tendemo" maxLength={33} />
+            </label>
+          )}
+          <label>
+            Hướng thi HACK@HUSTLY
+            <select name="track" defaultValue={chosen?.name ?? p?.track ?? ""}>
+              <option value="">Chưa chọn</option>
+              {tracks.map((t, i) => (
+                <option key={t.name} value={t.name}>
+                  {trackLabel(i)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Giới thiệu bản thân
+            <textarea
+              name="bio"
+              maxLength={380}
+              rows={3}
+              defaultValue={p?.bio}
+              placeholder="Bạn muốn xây gì và có thể đóng góp gì cho đội?"
+            />
+          </label>
+          <label>
+            GitHub
+            <input
+              type="url"
+              name="github"
+              maxLength={65}
+              placeholder="https://github.com/tendemo"
+              defaultValue={p?.github}
+            />
+          </label>
+        </div>
+      </details>
       <label className="looking check-row">
         <input
           type="checkbox"
@@ -400,9 +405,9 @@ function Editor({ safe, close }: { safe: string; close?: () => void }) {
         Tôi đang tìm đồng đội
       </label>
       <small>
-        Chỉ trường, hướng thi, mục tiêu, ngành, kỹ năng và lịch rảnh được dùng
-        để xếp hạng bằng AI. Ảnh, tên, liên hệ và phần giới thiệu ở lại trên
-        thiết bị.
+        Chỉ trường, hướng thi, mục tiêu, ngành, kỹ năng cá nhân, kỹ năng đội cần
+        và lịch rảnh được dùng để xếp hạng bằng AI. Ảnh, tên, liên hệ và phần
+        giới thiệu ở lại trên thiết bị.
       </small>
       {err && (
         <p className="danger" role="alert">
@@ -415,7 +420,10 @@ function Editor({ safe, close }: { safe: string; close?: () => void }) {
             Hủy
           </button>
         ) : (
-          <a className="btn" href={safe === "/me" && !p ? "/" : safe}>
+          <a
+            className="btn"
+            href={(safe === "/me" || safe === "/match") && !p ? "/" : safe}
+          >
             Hủy
           </a>
         )}
@@ -430,11 +438,13 @@ function Editor({ safe, close }: { safe: string; close?: () => void }) {
     </form>
   );
 }
-export function Onboarding() {
+export function Onboarding({ forMatch = false }: { forMatch?: boolean }) {
   const { s, update } = useApp();
-  const next = new URLSearchParams(location.search).get("next") || "/me";
+  const next = forMatch
+    ? "/match"
+    : new URLSearchParams(location.search).get("next") || "/me";
   const safe =
-    /^\/(events|campus|mentors|teams|me|hack|match)(\/[a-z0-9-]+)?(\?ref=\w+)?$/.test(
+    /^\/(events|campus|mentors|teams|me|hack|match)(\/[a-z0-9-]+)?(\?ref=[\w-]+)?$/.test(
       next,
     )
       ? next
@@ -459,15 +469,28 @@ export function Onboarding() {
   return (
     <section className="editor-shell">
       <div className="between editor-title">
-        <h1>{s.profile ? "Sửa hồ sơ" : "Tạo hồ sơ sinh viên"}</h1>
+        <h1>
+          {s.profile
+            ? "Sửa hồ sơ"
+            : safe === "/match"
+              ? "Hồ sơ tìm đội"
+              : "Tạo hồ sơ sinh viên"}
+        </h1>
         <a
           className="icon"
           aria-label="Đóng"
-          href={safe === "/me" && !s.profile ? "/" : safe}
+          href={
+            (safe === "/me" || safe === "/match") && !s.profile ? "/" : safe
+          }
         >
           <X />
         </a>
       </div>
+      {!s.profile && safe === "/match" && (
+        <p className="quick-intro">
+          Chọn trường và mục tiêu. Khi bạn lưu, Hustly sẽ tự gợi ý đồng đội.
+        </p>
+      )}
       <Editor safe={safe} />
     </section>
   );

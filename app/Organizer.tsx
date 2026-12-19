@@ -1,10 +1,26 @@
 import { Planner, PlanKit } from "./EventKit";
+import { Opportunities } from "./Opportunities";
+import { Promotion } from "./Promotion";
+import { ResourceBoard } from "./Resources";
+import { balance } from "@/lib/resources";
+import { Outreach } from "./Outreach";
+import { acceptedClubs } from "@/lib/outreach";
 import { kindLabel, samplePlan } from "@/lib/planner";
 import { useState } from "react";
+import {
+  attendance,
+  mergeAttendance,
+  syncError,
+  ticketCode,
+} from "@/lib/attendance";
+import { fragment } from "@/lib/share";
 import { Assistant } from "./Assistant";
 import { Plus, Check, ScanLine, ClipboardPenLine } from "lucide-react";
 import {
+  availability,
   type Brief,
+  eventTypes,
+  isContest,
   type Plan,
   type Activity,
   type Decision,
@@ -19,6 +35,7 @@ import {
   log,
   slug,
   sources,
+  sourceName,
   funnel,
   teams,
   mentors,
@@ -27,7 +44,6 @@ import {
 } from "@/lib/model";
 import { navigate, useApp, Head, Empty, Share, toggle } from "./ui";
 import { Info } from "./Student";
-import { Proposal } from "./Explore";
 import { CampusPicker } from "./CampusPicker";
 export function Studio() {
   const { s, update } = useApp();
@@ -37,10 +53,23 @@ export function Studio() {
     b = editing || draft.brief,
     p = editing ? undefined : draft.plan;
   const school = organizers.find((v) => v.id === b.organizerId)!.campus.id;
+  const [pane, showPane] = useState(() =>
+    location.hash === "#nguon-luc"
+      ? "Đối tác"
+      : location.hash === "#noi-dung"
+        ? "Nội dung"
+        : "Kế hoạch",
+  );
   const [preview, set] = useState(false),
     [busy, wait] = useState(false),
     [error, fail] = useState("");
-  const contest = b.eventType === "Cuộc thi";
+  const contest = isContest(b.eventType);
+  const network = s.studio?.network;
+  const finance = balance(b, network);
+  const issue = network?.invites.some(
+    (x) => x.group === "Địa điểm" && x.status !== "Đã chấp nhận",
+  );
+  const needsReview = issue || (finance.own !== null && finance.gap > 0);
   function change(key: keyof Brief, v: string | number) {
     const brief = { ...b, [key]: v };
     if (key === "format")
@@ -95,22 +124,39 @@ export function Studio() {
       );
       return;
     }
+    const changed = JSON.stringify(b) !== JSON.stringify(draft.brief);
+    if (
+      (changed || !keep) &&
+      network?.invites.length &&
+      !confirm(
+        "Thay đổi kế hoạch sẽ hủy các lời mời và cam kết cũ để đối tác xác nhận lại. Tiếp tục?",
+      )
+    )
+      return;
+    const nextNetwork =
+      changed || !keep ? { originId: network?.originId, invites: [] } : network;
     if (keep && editing) {
       update((d) => {
-        d.studio = { ...draft, brief: b, approved: false };
+        d.studio = {
+          ...draft,
+          brief: b,
+          network: nextNetwork,
+          approved: false,
+        };
       });
       setEditing(undefined);
       return;
     }
     wait(true);
-    let plan = contest ? samplePlan(b) : fallback(b),
+    let plan =
+        b.eventType && b.eventType !== "Workshop" ? samplePlan(b) : fallback(b),
       mode = "Chế độ mô phỏng";
     try {
       const res = await fetch("/api/ai/event-plan", {
         method: "POST",
         body: JSON.stringify(b),
         headers: { "Content-Type": "application/json" },
-        signal: AbortSignal.timeout(48000),
+        signal: AbortSignal.timeout(72000),
       });
       if (!res.ok) throw Error();
       const result = await res.json();
@@ -120,12 +166,13 @@ export function Studio() {
       fail("Không kết nối được máy chủ. Đang dùng bản nháp mô phỏng.");
     }
     update((d) => {
-      d.studio = { brief: b, plan, mode };
+      d.studio = { brief: b, plan, mode, network: nextNetwork };
     });
     setEditing(undefined);
     wait(false);
   }
-  function commit() {
+  async function commit() {
+    if (busy) return;
     if (!p || !draft.approved || !planSchema.safeParse(p).success) return;
     if (
       (b.closeAt && Date.parse(b.closeAt) <= Date.now()) ||
@@ -138,8 +185,24 @@ export function Studio() {
       (slug(p.title).slice(0, 64) || "workshop") +
       "-" +
       crypto.randomUUID().slice(0, 8);
+    const activity = publish(b, p, id);
+    wait(true);
+    let snapshot;
+    try {
+      snapshot = await attendance(s, id, "publish", {
+        fragment: fragment(activity),
+      });
+    } catch (err) {
+      fail(syncError(err));
+      wait(false);
+      return;
+    }
     update((d) => {
-      d.events.unshift(publish(b, p, id));
+      d.events.unshift(activity);
+      mergeAttendance(d, id, snapshot);
+      if (network) (d.partnerships ??= {})[id] = network;
+      const origin = d.opportunities?.find((x) => x.id === network?.originId);
+      if (origin) origin.published = id;
       (d.runbooks ??= {})[id] = draft.notes ?? "";
       d.focus = id;
       delete d.studio;
@@ -148,11 +211,17 @@ export function Studio() {
   }
   return (
     <div className={p ? "studio-wide" : "narrow"}>
-      <Head
-        title="AI Event Studio"
-        sub={kindLabel(b) + " nội bộ · Nội dung tự lưu trên trình duyệt."}
-      />
-      {!p && !contest && !editing && <Assistant studio disabled={busy} />}
+      <Head title={p ? "Bản nháp sự kiện" : "Thông tin sự kiện"}>
+        <a className="link" href="/organizer">
+          ← Về không gian BTC
+        </a>
+      </Head>
+      {!p && !contest && !editing && (
+        <details className="fold">
+          <summary>Điền biểu mẫu bằng AI</summary>
+          <Assistant studio disabled={busy} />
+        </details>
+      )}
       {!p ? (
         <form
           className="panel stack"
@@ -163,7 +232,7 @@ export function Studio() {
         >
           <h2>Yêu cầu tổ chức</h2>
           <div className="switcher">
-            {["Workshop", "Cuộc thi"].map((k) => (
+            {eventTypes.map((k) => (
               <button
                 type="button"
                 key={k}
@@ -293,6 +362,7 @@ export function Studio() {
             <strong className="mint">
               {draft.mode} · {draft.approved ? "Đã duyệt" : "Bản nháp"}
             </strong>
+
             <button
               className="btn"
               onClick={() => {
@@ -300,11 +370,42 @@ export function Studio() {
                 setEditing(b);
               }}
             >
-              Sửa thời gian và địa điểm
+              Sửa thông tin chung
             </button>
           </div>
           {!preview && (
+            <div className="task-nav">
+              {["Kế hoạch", "Nội dung", "Đối tác"].map((x) => (
+                <button
+                  key={x}
+                  aria-pressed={pane === x}
+                  onClick={() => {
+                    showPane(x);
+                    history.replaceState(
+                      null,
+                      "",
+                      location.pathname +
+                        (x === "Đối tác"
+                          ? "#nguon-luc"
+                          : x === "Nội dung"
+                            ? "#noi-dung"
+                            : ""),
+                    );
+                  }}
+                >
+                  {x}
+                </button>
+              ))}
+            </div>
+          )}
+          {!preview && pane === "Kế hoạch" && (
             <PlanKit
+              editTitle={(title) =>
+                update((d) => {
+                  d.studio!.plan!.title = title;
+                  d.studio!.approved = false;
+                })
+              }
               b={b}
               p={p}
               notes={draft.notes}
@@ -315,44 +416,52 @@ export function Studio() {
               }
             />
           )}
+          {!preview && pane === "Đối tác" && <ResourceBoard b={b} p={p} />}
           {preview ? (
             <div className="panel">
               <Info event={publish(b, p, "preview")} />
             </div>
           ) : (
-            <div className="panel stack" id="noi-dung">
-              <h2>Nội dung {kindLabel(b).toLowerCase()}</h2>
-              {(Object.keys(labels) as (keyof Plan)[]).map((k) => (
-                <label key={k}>
-                  {contest && k === "outcomes"
-                    ? "Sản phẩm và tiêu chí chấm"
-                    : contest && k === "mentorCriteria"
-                      ? "Tiêu chí giám khảo"
-                      : labels[k]}
-                  <textarea
-                    rows={k === "title" ? 1 : k === "agenda" ? 5 : 3}
-                    value={p[k]}
-                    maxLength={k === "title" ? 180 : 1600}
-                    onChange={(e) =>
-                      update((d) => {
-                        d.studio = {
-                          ...draft,
-                          plan: { ...p, [k]: e.target.value },
-                          approved: false,
-                        };
-                      })
-                    }
-                  />
-                </label>
-              ))}
-            </div>
+            pane === "Nội dung" && (
+              <div className="panel stack" id="noi-dung">
+                <h2>Nội dung {kindLabel(b).toLowerCase()}</h2>
+                {(Object.keys(labels) as (keyof Plan)[]).map((k) => (
+                  <label key={k}>
+                    {contest && k === "outcomes"
+                      ? "Sản phẩm và tiêu chí chấm"
+                      : contest && k === "mentorCriteria"
+                        ? "Tiêu chí giám khảo"
+                        : labels[k]}
+                    <textarea
+                      rows={k === "title" ? 1 : k === "agenda" ? 5 : 3}
+                      value={p[k]}
+                      maxLength={k === "title" ? 180 : 1600}
+                      onChange={(e) =>
+                        update((d) => {
+                          d.studio = {
+                            ...draft,
+                            plan: { ...p, [k]: e.target.value },
+                            approved: false,
+                          };
+                        })
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+            )
+          )}
+          {needsReview && (
+            <p className="error">
+              {issue ? "Trường chưa duyệt địa điểm. " : ""}
+              {finance.own !== null && finance.gap > 0
+                ? "Còn thiếu " + finance.gap.toLocaleString("vi-VN") + " đ. "
+                : ""}
+              Cần có phương án thay thế trước khi công bố.
+            </p>
           )}
           <div className="row draft-actions">
-            {!preview && (
-              <a className="link" href="#noi-dung">
-                Sửa nội dung
-              </a>
-            )}
+            <small className="save-note">Tự lưu trên máy</small>
             <button
               className="btn"
               onClick={() => {
@@ -370,6 +479,13 @@ export function Studio() {
                     fail("Điền đầy đủ nội dung trước khi duyệt.");
                     return;
                   }
+                  if (
+                    needsReview &&
+                    !confirm(
+                      "Còn nguồn lực chưa xác nhận. Bạn đã chuẩn bị phương án thay thế và muốn duyệt bản demo?",
+                    )
+                  )
+                    return;
                   fail("");
                   update((d) => {
                     d.studio!.approved = true;
@@ -380,7 +496,7 @@ export function Studio() {
                 Duyệt bản nháp
               </button>
             ) : (
-              <button className="btn primary" onClick={commit}>
+              <button className="btn primary" disabled={busy} onClick={commit}>
                 Công bố {kindLabel(b).toLowerCase()}
               </button>
             )}
@@ -419,9 +535,9 @@ function EventPicker({
     </label>
   );
 }
-function Stats({ id, refCode }: { id: string; refCode?: Source }) {
+function Stats({ id }: { id: string }) {
   const { s } = useApp(),
-    stats = funnel(s.logs, id, refCode);
+    stats = funnel(s.logs, id);
   return (
     <div className="panel stack">
       <h2>Hành trình tham gia</h2>
@@ -437,38 +553,45 @@ function Stats({ id, refCode }: { id: string; refCode?: Source }) {
           </div>
         ))}
       </div>
-      {!refCode && (
-        <>
-          <h3>Nguồn giới thiệu</h3>
-          <div className="tablewrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Nguồn</th>
-                  <th>Xem</th>
-                  <th>Đăng ký</th>
-                  <th>Tham dự</th>
-                  <th>Mời</th>
+
+      <h3>Nguồn giới thiệu</h3>
+      <div className="tablewrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nguồn</th>
+              <th>Xem</th>
+              <th>Đăng ký</th>
+              <th>Tham dự</th>
+              <th>Mời</th>
+            </tr>
+          </thead>
+          <tbody>
+            {(
+              [
+                ...Object.keys(sources),
+                ...(s.logs.some(
+                  (l) => l.eventId === id && l.referralCode === "retired",
+                )
+                  ? ["retired"]
+                  : []),
+                ...acceptedClubs(s, id).map((c) => c.id),
+              ] as Source[]
+            ).map((k) => {
+              const a = funnel(s.logs, id, k);
+              return (
+                <tr key={k}>
+                  <td>{sourceName(k)}</td>
+                  <td data-label="Xem">{a["Lượt xem riêng biệt"]}</td>
+                  <td data-label="Đăng ký">{a["Đăng ký"]}</td>
+                  <td data-label="Tham dự">{a["Tham dự"]}</td>
+                  <td data-label="Mời">{a["Lượt mời"]}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {(Object.keys(sources) as Source[]).map((k) => {
-                  const a = funnel(s.logs, id, k);
-                  return (
-                    <tr key={k}>
-                      <td>{sources[k]}</td>
-                      <td data-label="Xem">{a["Lượt xem riêng biệt"]}</td>
-                      <td data-label="Đăng ký">{a["Đăng ký"]}</td>
-                      <td data-label="Tham dự">{a["Tham dự"]}</td>
-                      <td data-label="Mời">{a["Lượt mời"]}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
@@ -530,141 +653,208 @@ export function Organizer() {
   const { s, update } = useApp();
   const e = s.events.find((a) => a.id === s.focus) || s.events[0];
   const [fresh, newPlan] = useState(false);
+  const [syncMsg, statusMsg] = useState("");
+  const [syncing, sync] = useState(false);
+  async function manage(action: "get" | "attend", ticket?: string) {
+    sync(true);
+    statusMsg("");
+    try {
+      const result = await attendance(s, e.id, action, { ticket });
+      update((d) => mergeAttendance(d, e.id, result));
+      statusMsg(action === "get" ? "Đã cập nhật danh sách." : "Đã check-in.");
+    } catch (err) {
+      statusMsg(syncError(err));
+    } finally {
+      sync(false);
+    }
+  }
   const published =
     new URLSearchParams(location.search).get("published") === e.id;
   const regs = s.registrations.filter((r) => r.eventId === e.id);
+  const tabs = [
+    ["create", "Tạo sự kiện"],
+    ["partners", "Đối tác"],
+    ["share", "Quảng bá"],
+    ["manage", "Quản lý"],
+  ];
+  const query = new URLSearchParams(location.search).get("tab");
+  const active =
+    location.hash === "#nguon-luc" || location.hash === "#de-xuat"
+      ? "partners"
+      : location.hash === "#ket-noi" || published
+        ? "share"
+        : tabs.some(([key]) => key === query)
+          ? query
+          : "create";
   return (
-    <div className="stack spaced">
-      <Head
-        title="Không gian BTC"
-        sub="Lên kế hoạch, duyệt nội dung và quản lý đăng ký."
-      >
-        <a className="btn" href="/organizer/new">
-          <Plus />
-          {s.studio ? "Tiếp tục bản nháp" : "Tạo workshop thủ công"}
-        </a>
-      </Head>
-      {((!s.studio?.plan && !published) || fresh) && <Planner />}
-      {s.studio?.plan && (
-        <div className="panel between">
-          <strong>Bản nháp · {s.studio.plan.title}</strong>
-          <button className="btn" onClick={() => newPlan(!fresh)}>
-            {fresh ? "Đóng" : "Lập kế hoạch mới"}
-          </button>
+    <div className="workbench stack">
+      <div className="between">
+        <h1>Không gian BTC</h1>
+        {active === "create" && (
           <a className="link" href="/organizer/new">
-            Xem kế hoạch và poster →
+            <Plus size={16} />
+            {s.studio ? "Tiếp tục bản nháp" : "Tạo workshop thủ công"}
           </a>
-        </div>
+        )}
+      </div>
+      <div className="task-nav">
+        {tabs.map(([key, label]) => (
+          <a
+            key={key}
+            aria-current={active === key ? "page" : undefined}
+            href={"/organizer?tab=" + key}
+          >
+            {label}
+            {key === "partners" &&
+            s.opportunities?.some((x) => x.status === "Đang chờ")
+              ? " •"
+              : ""}
+          </a>
+        ))}
+      </div>
+      {active === "create" && (
+        <>
+          {((!s.studio?.plan && !published) || fresh) && <Planner />}
+          {s.studio?.plan && (
+            <div className="panel between">
+              <strong>Bản nháp · {s.studio.plan.title}</strong>
+              <button className="btn" onClick={() => newPlan(!fresh)}>
+                {fresh ? "Đóng" : "Lập kế hoạch mới"}
+              </button>
+              <a className="link" href="/organizer/new">
+                Xem kế hoạch và poster →
+              </a>
+            </div>
+          )}
+          <a className="link self-start" href="/connect">
+            Chưa có ý tưởng? Bắt đầu từ nhu cầu của đối tác →
+          </a>
+        </>
       )}
+      {active === "partners" && <Opportunities />}
       {published && (
         <p role="status" className="mint">
-          Đã công bố {e.kind.toLowerCase()}. Bạn có thể chia sẻ đường dẫn bên
-          dưới.{" "}
+          Đã công bố {e.kind.toLowerCase()}. Mời CLB đăng tin để tiếp cận sinh
+          viên ở các trường khác.{" "}
           <a className="link" href="/organizer">
             Lập kế hoạch mới →
           </a>
         </p>
       )}
-      <EventPicker
-        event={e}
-        select={(id) =>
-          update((d) => {
-            d.focus = id;
-          })
-        }
-      />
-      {s.runbooks && Object.hasOwn(s.runbooks, e.id) && (
+      {active !== "create" && (
+        <EventPicker
+          event={e}
+          select={(id) =>
+            update((d) => {
+              d.focus = id;
+            })
+          }
+        />
+      )}
+      {active === "manage" && s.runbooks && Object.hasOwn(s.runbooks, e.id) && (
         <details className="published-kit">
           <summary>Kế hoạch nội bộ và poster · {e.title}</summary>
           <PlanKit b={e} p={e} notes={s.runbooks[e.id] || undefined} />
         </details>
       )}
-      <div className="columns">
+      {active === "partners" && (
+        <ResourceBoard key={"resources" + e.id} id={e.id} b={e} p={e} />
+      )}
+      {active === "share" && (
+        <>
+          <Promotion key={e.id} event={e} />
+          <details className="fold quick-share">
+            <summary>Link & QR đăng ký nhanh</summary>
+            <Share event={e} />
+          </details>
+          {(availability(e, s) === "Đang mở" ||
+            s.outreach?.some((x) => x.eventId === e.id)) && (
+            <details
+              className="fold club-share"
+              open={
+                location.hash === "#ket-noi" ||
+                !!s.outreach?.some((x) => x.eventId === e.id)
+              }
+            >
+              <summary>Mời CLB chia sẻ sự kiện</summary>
+              <Outreach key={e.id} event={e} />
+            </details>
+          )}
+        </>
+      )}
+      {active === "manage" && (
+        <>
+          <div className="panel stack">
+            <h2>Danh sách đăng ký ({regs.length})</h2>
+            {s.cloud?.[e.id]?.owner && (
+              <button
+                className="btn self-start"
+                disabled={syncing}
+                onClick={() => manage("get")}
+              >
+                {syncing ? "Đang cập nhật…" : "Cập nhật danh sách"}
+              </button>
+            )}
+            {syncMsg && <p role="status">{syncMsg}</p>}
+            {!regs.length && <Empty>Chưa có sinh viên đăng ký.</Empty>}
+            {regs.map((r) => (
+              <div className="between" key={r.userId}>
+                <span>
+                  {r.ticket
+                    ? ticketCode(r.ticket)
+                    : r.userId === student
+                      ? "SV01"
+                      : "SV mẫu"}{" "}
+                  · {sourceName(r.ref)}
+                </span>
+                {r.attended ? (
+                  <strong className="mint">Đã check-in</strong>
+                ) : (
+                  <button
+                    className="btn primary"
+                    disabled={
+                      syncing || (!!r.ticket && !s.cloud?.[e.id]?.owner)
+                    }
+                    onClick={() =>
+                      r.ticket
+                        ? manage("attend", r.ticket)
+                        : update((d) => {
+                            const v = d.registrations.find(
+                              (x) =>
+                                x.userId === r.userId && x.eventId === e.id,
+                            )!;
+                            if (v.attended) return;
+                            v.attended = Date.now();
+                            log(d, e.id, "attend", r.ref);
+                            const row = d.logs.at(-1)!;
+                            row.userId = r.userId;
+                          })
+                    }
+                  >
+                    <ScanLine />
+                    {r.ticket ? "Check-in" : "Check-in demo"}
+                  </button>
+                )}
+              </div>
+            ))}
+            <a href={e.sourceUrl} className="link">
+              Xem chi tiết hoạt động
+            </a>
+          </div>
+          <Stats id={e.id} />
+          <Requests team />
+        </>
+      )}
+      {active === "partners" && (
         <div className="panel stack">
-          <h2>Danh sách đăng ký ({regs.length})</h2>
-          {!regs.length && <Empty>Chưa có sinh viên đăng ký.</Empty>}
-          {regs.map((r) => (
-            <div className="between" key={r.userId}>
-              <span>
-                {r.userId === student ? "SV01" : "SV mẫu"} · {sources[r.ref]}
-              </span>
-              {r.attended ? (
-                <strong className="mint">Đã check-in</strong>
-              ) : (
-                <button
-                  className="btn primary"
-                  onClick={() =>
-                    update((d) => {
-                      const v = d.registrations.find(
-                        (x) => x.userId === r.userId && x.eventId === e.id,
-                      )!;
-                      if (v.attended) return;
-                      v.attended = Date.now();
-                      log(d, e.id, "attend", r.ref);
-                      const row = d.logs.at(-1)!;
-                      row.userId = r.userId;
-                    })
-                  }
-                >
-                  <ScanLine />
-                  Check-in demo
-                </button>
-              )}
-            </div>
-          ))}
-          <a href={e.sourceUrl} className="link">
-            Xem chi tiết hoạt động
-          </a>
+          <h2>Đề xuất cộng đồng</h2>
+          {s.proposals.length ? (
+            s.proposals.map((v, i) => <p key={i}>{v}</p>)
+          ) : (
+            <p>Chưa có đề xuất.</p>
+          )}
         </div>
-        <Share event={e} />
-      </div>
-      <Stats id={e.id} />
-      <Requests team />
-      <div className="panel stack">
-        <h2>Đề xuất cộng đồng</h2>
-        {s.proposals.length ? (
-          s.proposals.map((v, i) => <p key={i}>{v}</p>)
-        ) : (
-          <p>Chưa có đề xuất.</p>
-        )}
-      </div>
-    </div>
-  );
-}
-export function Ambassador() {
-  const { s, update } = useApp();
-  const [id, set] = useState(s.focus || s.events[0].id),
-    e = s.events.find((v) => v.id === id)!;
-  return (
-    <div className="stack spaced">
-      <Head
-        title="Đại sứ An"
-        sub="Theo dõi chuyển đổi tổng hợp của mã amb01 · Giả lập"
-      />
-      <EventPicker event={e} select={set} />
-      <div className="columns">
-        <Share event={e} amb />
-        <div className="panel stack">
-          <h3>Nhiệm vụ cộng đồng</h3>
-          {[
-            "Chuẩn bị nội dung giới thiệu",
-            "Chia sẻ trong nhóm được phép",
-            "Tổng hợp phản hồi sau workshop",
-          ].map((t) => (
-            <label className="choice" key={t}>
-              <input
-                type="checkbox"
-                checked={s.tasks.includes(id + t)}
-                onChange={() => update((d) => toggle(d.tasks, id + t))}
-              />
-              {t}
-            </label>
-          ))}
-          <p>{e.promo}</p>
-        </div>
-      </div>
-      <Stats id={id} refCode="amb01" />
-      <Proposal />
+      )}
     </div>
   );
 }
@@ -719,12 +909,30 @@ export function Management() {
             {e.title}
             <button
               className="btn"
-              onClick={() =>
+              disabled={!!s.cloud?.[e.id] && !s.cloud[e.id].owner}
+              onClick={async () => {
+                if (s.cloud?.[e.id]) {
+                  try {
+                    await attendance(
+                      s,
+                      e.id,
+                      e.status === "published" ? "hide" : "show",
+                    );
+                  } catch (err) {
+                    window.alert(syncError(err));
+                    return;
+                  }
+                }
                 update((d) => {
+                  if (e.status === "published") {
+                    if (d.campaigns) delete d.campaigns[e.id];
+                    for (const x of d.partnerships?.[e.id]?.invites ?? [])
+                      delete x.publicLink;
+                  }
                   d.events.find((v) => v.id === e.id)!.status =
                     e.status === "hidden" ? "published" : "hidden";
-                })
-              }
+                });
+              }}
             >
               {e.status === "hidden" ? "Hiện lại" : "Tạm ẩn"}
             </button>

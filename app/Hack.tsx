@@ -7,7 +7,7 @@ import {
   Bell,
   CalendarClock,
 } from "lucide-react";
-import { teams } from "@/lib/model";
+
 import { useApp, Modal, navigate } from "./ui";
 
 const official = "https://www.hustlyspace.com/c/6Egf9ne6yu";
@@ -215,7 +215,7 @@ export function Hack() {
   return (
     <div className="stack spaced hack-page">
       <div className="crumb">
-        <a href="/events">Hoạt động</a> / Cuộc thi
+        <a href="/competitions">← Tất cả cuộc thi</a> / HACK@HUSTLY
       </div>
       <div className="hack-hero stack">
         <div className="eyebrow">
@@ -360,8 +360,6 @@ export function HackProgress() {
   const [saved, notice] = useState(false);
   const track = tracks.findIndex((t) => t.name === p.track);
   const done = checks.filter((_, i) => s.tasks.includes("hack-" + i)).length;
-  const pending = teams.filter((t) => s.requests[t.id] === "Đang chờ");
-  const accepted = teams.filter((t) => s.requests[t.id] === "Đã chấp nhận");
   return (
     <section id="cuoc-thi" className="profile-ledger">
       <div className="ledger-row">
@@ -383,42 +381,6 @@ export function HackProgress() {
       <div className="ledger-row">
         <h2>Thông báo</h2>
         <Notices />
-      </div>
-      <div className="ledger-row">
-        <h2>Đội của tôi</h2>
-        <div className="stack">
-          {accepted.length ? (
-            accepted.map((t) => (
-              <div className="stack" key={t.id}>
-                <a className="link" href={"/teams#" + t.id}>
-                  {t.name} · Xem đội →
-                </a>
-                <small>2/3 thành viên · Đội demo</small>
-                <span>
-                  Trưởng đội ·{" "}
-                  {["Quỳnh An", "Hoàng Nam", "Gia Minh"][teams.indexOf(t)]}
-                </span>
-                <span>
-                  {p.nickname || "Sinh viên 01"} · {p.position || "Thành viên"}
-                </span>
-              </div>
-            ))
-          ) : pending.length ? (
-            <p>Đang chờ phản hồi từ {pending.map((t) => t.name).join(", ")}</p>
-          ) : (
-            <p>
-              {p.looking
-                ? "Bạn đang tìm đồng đội."
-                : "Bạn chưa vào đội nào trong Campus."}
-            </p>
-          )}
-          <div className="row">
-            <a className="btn" href="/teams#tim-doi">
-              Tìm đồng đội
-            </a>
-            <small>Đội demo lưu riêng với tài khoản dự thi.</small>
-          </div>
-        </div>
       </div>
       <div className="ledger-row">
         <h2>Bài dự thi</h2>

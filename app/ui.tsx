@@ -20,9 +20,9 @@ import { QRCodeSVG } from "qrcode.react";
 import {
   type State,
   type Activity,
-  type Source,
+  type ClubId,
+  sourceName,
   log,
-  sources,
   clubOf,
   availability,
   hour,
@@ -217,15 +217,15 @@ export function Cards({ items }: { items: Activity[] }) {
 }
 export function Share({
   event,
+  clubId,
   friend = false,
-  amb = false,
 }: {
   event: Activity;
+  clubId?: ClubId;
   friend?: boolean;
-  amb?: boolean;
 }) {
   const { update } = useApp();
-  const [ref, set] = useState<Source>(friend ? "friend" : "amb01");
+  const ref = clubId ?? (friend ? "friend" : "club");
   const [feedback, info] = useState("");
   const base = location.origin + "/events/" + event.id + "?ref=" + ref;
   const link = base + fragment(event),
@@ -249,27 +249,13 @@ export function Share({
   };
   return (
     <div className="panel stack">
-      <h3>{friend ? "Mời bạn cùng tham gia" : "Chia sẻ hoạt động"}</h3>
-      {!friend && (
-        <label>
-          Nguồn giới thiệu
-          <select
-            value={ref}
-            onChange={(e) => {
-              set(e.target.value as Source);
-              info("");
-            }}
-          >
-            {(amb ? ["amb01"] : (["amb01", "amb02", "club"] as Source[])).map(
-              (key) => (
-                <option key={key} value={key}>
-                  {sources[key as Source]}
-                </option>
-              ),
-            )}
-          </select>
-        </label>
-      )}
+      <h3>
+        {clubId
+          ? "Link và QR của " + sourceName(clubId)
+          : friend
+            ? "Mời bạn cùng tham gia"
+            : "Chia sẻ hoạt động"}
+      </h3>
       <div className="row share">
         <button
           className="qr-thumb"

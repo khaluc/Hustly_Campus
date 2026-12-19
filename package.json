@@ -17,6 +17,7 @@
     "fflate": "^0.8.4",
     "lucide-react": "latest",
     "next": "16.5.3",
+    "postgres": "^4.3.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",

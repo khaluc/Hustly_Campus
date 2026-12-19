@@ -1,8 +1,11 @@
 import { MatchLink } from "./Match";
+import { CampusPosts } from "./Outreach";
+import { acceptedClubs } from "@/lib/outreach";
 import { useState } from "react";
 import { Assistant } from "./Assistant";
 import {
   MapPin,
+  Sparkles,
   Search,
   ChevronLeft,
   ChevronRight,
@@ -25,6 +28,7 @@ import {
   has,
   clubOf,
   availability,
+  isContest,
   log,
   type Activity,
 } from "@/lib/model";
@@ -38,7 +42,7 @@ import {
   toggle,
   Modal,
 } from "./ui";
-import { CompetitionBanner, Ideas } from "./Hack";
+import { CompetitionBanner } from "./Hack";
 import { CampusPoster, HatDivider } from "./Art";
 import { findCampuses, locations, matchesField } from "../lib/directory";
 const cities = ["Tất cả khu vực", ...locations];
@@ -53,7 +57,7 @@ const question = [
   ],
   [
     "Mình có thể đăng ký khi chưa có đội không?",
-    "Bạn có thể đăng ký cá nhân cho workshop. Trong mục Dự án, hãy tìm nhóm đang cần kỹ năng của bạn.",
+    "Bạn có thể đăng ký cá nhân. Mở Tìm đội để nhận gợi ý đồng đội dựa trên hồ sơ.",
   ],
   [
     "Làm sao để CLB tổ chức workshop?",
@@ -107,6 +111,7 @@ function SectionTitle({
 export function Landing() {
   const { s, update } = useApp();
   const [pos, set] = useState(0);
+  const [ask, talk] = useState(false);
   const events = s.events
     .filter((e) => availability(e, s) === "Đang mở")
     .sort((a, b) => a.startAt.localeCompare(b.startAt));
@@ -126,13 +131,13 @@ export function Landing() {
               <span>vươn ra thế giới.</span>
             </h1>
             <p>
-              Khám phá workshop, kết nối mentor và tìm đồng đội để biến ý tưởng
-              thành dự án ngay tại trường bạn.
+              Tìm workshop, cuộc thi và đồng đội. Nếu bạn phụ trách CLB, hãy thử
+              lập kế hoạch sự kiện miễn phí bằng AI.
             </p>
             <div className="row actions">
-              <a className="btn primary" href="/campus">
-                <MapPin />
-                Tìm campus của bạn
+              <a className="btn primary" href="/events">
+                <CalendarDays />
+                Tìm sự kiện
               </a>
               <button
                 className="btn"
@@ -147,14 +152,19 @@ export function Landing() {
                 Tổ chức cùng Hustly
               </button>
             </div>
-            <Assistant />
+            <button className="plain link open-ai" onClick={() => talk(true)}>
+              <Sparkles size={17} /> Hỏi Hustly AI
+            </button>
+            {ask && (
+              <Modal close={() => talk(false)} title="Trợ lý Hustly Campus">
+                <Assistant />
+              </Modal>
+            )}
           </div>
           <CampusPoster />
         </section>
       </div>
       <div className="wrap page-feed">
-        <SearchBar />
-        <CompetitionBanner />
         <section className="upcoming">
           <SectionTitle title="Sắp diễn ra" href="/events">
             {size > 1 && (
@@ -183,68 +193,15 @@ export function Landing() {
         <HatDivider />
         <section className="featured-campuses">
           <SectionTitle title="Campus nổi bật" href="/campus" />
+          <SearchBar />
           <Schools items={campuses.slice(0, 3)} />
         </section>
-        <section className="journey">
-          <SectionTitle title="Từ workshop đến dự án" />
-          <div className="cards">
-            {[
-              [
-                "Workshop",
-                "Học qua thực hành",
-                "Chọn một chủ đề, thử sức với bài tập ngay tại lớp.",
-                "/events",
-              ],
-              [
-                "Mentor",
-                "Gặp người hướng dẫn",
-                "Mang câu hỏi đến buổi cố vấn và cải thiện bản mẫu.",
-                "/mentors",
-              ],
-              [
-                "Dự án",
-                "Xây dựng cùng đội",
-                "Tìm người có kỹ năng bổ trợ và cùng phát triển sản phẩm.",
-                "/teams",
-              ],
-            ].map(([k, v, desc, link]) => (
-              <a key={k} href={link}>
-                <small>{k}</small>
-                <h3>{v}</h3>
-                <p>{desc}</p>
-              </a>
-            ))}
-          </div>
-        </section>
+        <CompetitionBanner />
         <section>
           <SectionTitle title="Gặp gỡ mentor" href="/mentors" />
           <People items={mentors} compact />
         </section>
-        <section className="story">
-          <div>
-            <div className="eyebrow">Câu chuyện minh họa</div>
-            <h2>Từ một bài tập nhỏ đến trợ lý học tập Mây</h2>
-            <p>
-              Sau workshop AI, An mang bản mẫu đến buổi cố vấn. Một bạn thiết kế
-              và một bạn lập trình cùng tham gia để thử nghiệm với nhóm học của
-              mình.
-            </p>
-            <a className="link" href="/teams">
-              Khám phá các đội
-            </a>
-          </div>
-          <div>
-            <div className="eyebrow">Dành cho CLB và đối tác</div>
-            <h2>Mở workshop tại trường bạn</h2>
-            <p>
-              Lên lịch trình, chia sẻ mã QR và theo dõi hành trình tham gia của
-              sinh viên.
-            </p>
-            <a className="btn" href="/partners">
-              Tìm hiểu hợp tác
-            </a>
-          </div>
-        </section>
+
         <section className="faq">
           <h2>Câu hỏi thường gặp</h2>
           <div>
@@ -471,6 +428,9 @@ export function Hub({ id: routeId }: { id: string }) {
         ))}
       </div>
       <div className="stack spaced">
+        {(all || tab === "CLB" || tab === "Workshop") && (
+          <CampusPosts schools={[id]} />
+        )}
         {(all || tab === "CLB") && (
           <>
             <h2>Câu lạc bộ</h2>
@@ -545,6 +505,21 @@ export function Hub({ id: routeId }: { id: string }) {
             Cộng đồng sinh viên tại {c.name} cùng học, tổ chức thực hành và tìm
             bạn làm dự án.
           </p>
+          {s.events
+            .filter(
+              (e) =>
+                availability(e, s) === "Đang mở" &&
+                acceptedClubs(s, e.id).some((c) => c.id === club),
+            )
+            .map((e) => (
+              <a
+                className="link"
+                key={e.id}
+                href={e.sourceUrl + "?ref=" + club}
+              >
+                CLB giới thiệu · {e.title}
+              </a>
+            ))}
           {items
             .filter((e) => e.organizerId === club)
             .map((e) => (
@@ -555,6 +530,111 @@ export function Hub({ id: routeId }: { id: string }) {
         </Modal>
       )}
     </>
+  );
+}
+export function Competitions() {
+  const { s } = useApp();
+  const [query, search] = useState("");
+  const [status, filter] = useState("Mọi trạng thái");
+  const q = query.trim();
+  const matches = (value: string) =>
+    status === "Mọi trạng thái" || status === value;
+  const showHack =
+    matches("Đã đóng") &&
+    has("HACK@HUSTLY 2026 HustlySpace Hackathon Enhance Expand Pivot", q);
+  const contests = s.events.filter(
+    (e) =>
+      e.status === "published" &&
+      isContest(e.kind) &&
+      matches(availability(e, s)) &&
+      has(
+        [
+          e.title,
+          e.kind,
+          e.goal,
+          clubOf(e).campus.name,
+          clubOf(e).campus.code,
+        ].join(" "),
+        q,
+      ),
+  );
+  const local = contests
+    .filter((e) => e.origin === "internal")
+    .sort(
+      (a, b) =>
+        Number(availability(b, s) === "Đang mở") -
+          Number(availability(a, s) === "Đang mở") ||
+        Date.parse(a.startAt) - Date.parse(b.startAt),
+    );
+  const external = contests.filter((e) => e.origin === "external");
+  return (
+    <div className="contest-list">
+      <Head title="Cuộc thi" />
+      <div className="filters">
+        <input
+          type="search"
+          aria-label="Tìm cuộc thi"
+          placeholder="Tên cuộc thi, chủ đề hoặc trường…"
+          value={query}
+          onChange={(e) => search(e.target.value)}
+        />
+        <Select
+          title="Trạng thái"
+          value={status}
+          set={filter}
+          values={[
+            "Mọi trạng thái",
+            "Đang mở",
+            "Hết chỗ",
+            "Đã đóng",
+            "Trang ngoài",
+          ]}
+        />
+      </div>
+      {local.length > 0 && (
+        <section>
+          <h2>
+            Trên Campus <small>Giả lập</small>
+          </h2>
+          <Cards items={local} />
+        </section>
+      )}
+      {showHack && (
+        <section>
+          <h2>Trên HustlySpace</h2>
+          <CompetitionBanner />
+        </section>
+      )}
+      {external.length > 0 && (
+        <section>
+          <h2>Nguồn ngoài</h2>
+          {external.map((e) => (
+            <a
+              key={e.id}
+              className="hack-banner between"
+              href={"/events/" + e.id}
+            >
+              <strong>{e.title}</strong>
+              <span className="link">Xem thông tin →</span>
+            </a>
+          ))}
+        </section>
+      )}
+      {!showHack && !contests.length && (
+        <Empty>
+          Không tìm thấy cuộc thi phù hợp.{" "}
+          <button
+            className="plain link"
+            onClick={() => {
+              search("");
+              filter("Mọi trạng thái");
+            }}
+          >
+            Xóa bộ lọc
+          </button>
+        </Empty>
+      )}
+    </div>
   );
 }
 export function Events() {
@@ -597,7 +677,16 @@ export function Events() {
           title="Loại"
           value={kind}
           set={k}
-          values={["Tất cả loại", "Workshop", "Hackathon", "Cuộc thi", "Dự án"]}
+          values={[
+            "Tất cả loại",
+            "Workshop",
+            "Hackathon",
+            "Cuộc thi",
+            "Business Case Competition",
+            "Talkshow",
+            "Bootcamp",
+            "Dự án",
+          ]}
         />
         <Select
           title="Hình thức"
@@ -682,9 +771,13 @@ function People({
           ][i];
           const bio = (
             <>
-              <span className="mentor-mark" aria-hidden="true">
-                hustly
-              </span>
+              <span
+                className="mentor-mark"
+                aria-hidden="true"
+                style={{
+                  backgroundPosition: `${(i % 3) * 50}% ${Math.floor(i / 3) * 100}%`,
+                }}
+              />
               <span className="mentor-bio">
                 <strong>{m.name}</strong>
                 <b>{title}</b>
@@ -712,7 +805,8 @@ function People({
         })}
       </div>
       <small className="mentor-disclaimer">
-        Hồ sơ mentor giả lập, không đại diện cho ban giám khảo HACK@HUSTLY.
+        Hồ sơ mentor giả lập, ảnh minh họa tạo bằng AI. Đây không phải ban giám
+        khảo HACK@HUSTLY.
       </small>
     </>
   ) : (
@@ -746,7 +840,7 @@ export function Directory({ team }: { team: boolean }) {
   return (
     <>
       <Head
-        title={team ? "Dự án & tìm đội" : "Kết nối mentor"}
+        title={team ? "Đội dự án đang tuyển" : "Kết nối mentor"}
         sub={
           team
             ? "Tìm nhóm đang cần kỹ năng của bạn. BTC đóng vai trưởng đội trong demo."
@@ -755,8 +849,6 @@ export function Directory({ team }: { team: boolean }) {
       >
         {team && <MatchLink />}
       </Head>
-      {team && <Ideas />}
-      {team && <h2 id="tim-doi">Đội đang tìm thành viên</h2>}
       <div className="filters">
         <Select
           title="Chuyên môn"
@@ -781,8 +873,8 @@ export function Directory({ team }: { team: boolean }) {
     </>
   );
 }
-export function Proposal() {
-  const { s, update } = useApp(),
+function Proposal() {
+  const { update } = useApp(),
     [sent, set] = useState(false);
   return (
     <form
@@ -791,7 +883,7 @@ export function Proposal() {
         e.preventDefault();
         const value = String(new FormData(e.currentTarget).get("need")).trim();
         if (!value) return;
-        update((d) => d.proposals.push(rolesLabel(s.role) + " · " + value));
+        update((d) => d.proposals.push("Đối tác · " + value));
         set(true);
         e.currentTarget.reset();
       }}
@@ -812,27 +904,24 @@ export function Proposal() {
     </form>
   );
 }
-const rolesLabel = (r: string) => (r === "amb" ? "Đại sứ" : "Đối tác");
 export function Partners() {
   return (
     <>
       <Head title="Đồng hành cùng Campus" />
-      <div className="cards mb-8">
-        {[
-          ["Club Pro", "Quản lý workshop, check-in và theo dõi nguồn đăng ký."],
-          ["Campus Pro", "Kết nối CLB và tổng hợp hoạt động toàn trường."],
-          [
-            "Enterprise",
-            "Tài trợ chương trình, đề xuất bài toán thực tế và xem báo cáo tổng hợp.",
-          ],
-        ].map(([t, d]) => (
-          <div key={t} className="panel stack">
-            <h3>{t}</h3>
-            <p>{d}</p>
-          </div>
-        ))}
+      <div className="formgrid mb-8">
+        <a href="/funding" className="panel stack">
+          <h3>Tìm sự kiện cần tài trợ →</h3>
+          <p>Xem quy mô, đối tượng sinh viên và quyền lợi đồng hành.</p>
+        </a>
+        <a href="/connect" className="panel stack">
+          <h3>Đề xuất từ nhu cầu →</h3>
+          <p>Chia sẻ mục tiêu để tìm trường, CLB và mentor phù hợp.</p>
+        </a>
       </div>
-      <Proposal />
+      <details className="fold">
+        <summary>Gửi đề xuất hợp tác khác</summary>
+        <Proposal />
+      </details>
     </>
   );
 }
