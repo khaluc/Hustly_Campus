@@ -17,7 +17,7 @@ import {
   type Role,
   home,
   roles,
-  funnel,
+  eventStats,
   hour,
   dateText,
 } from "@/lib/model";
@@ -413,11 +413,16 @@ function Impact({
   title: string;
 }) {
   const { s, update } = useApp(),
-    stats = funnel(s.logs, id);
+    stats = eventStats(s, id);
   const sponsors = net.invites.filter(
     (x) => x.group === "Tài trợ" && x.status === "Đã chấp nhận",
   );
-  const numbers = ["Lượt xem riêng biệt", "Đăng ký", "Tham dự"] as const;
+  const numbers = s.cloud?.[id]?.owner
+    ? (["Đăng ký", "Tham dự", "Tỷ lệ check-in"] as const)
+    : (["Lượt xem riêng biệt", "Đăng ký", "Tham dự"] as const);
+  const scope = s.cloud?.[id]?.owner
+    ? "Vé còn hiệu lực trên tất cả thiết bị"
+    : "Nhật ký demo của toàn sự kiện";
   if (!sponsors.length) return null;
   return (
     <details className="resource-details">
@@ -425,7 +430,7 @@ function Impact({
       <div className="stack">
         <strong>{numbers.map((k) => k + " " + stats[k]).join(" · ")}</strong>
         <small>
-          Nhật ký của toàn sự kiện. Chưa đo lượt tiếp xúc thương hiệu hoặc phản
+          {scope}. Chưa đo lượt tiếp xúc thương hiệu hoặc phản
           hồi, chưa thể suy ra hiệu quả riêng của từng nhà tài trợ.
         </small>
         {sponsors.map((x) => (
@@ -461,7 +466,7 @@ function Impact({
                     x.done
                       ? "BTC xác nhận đã thực hiện"
                       : "Chưa xác nhận thực hiện",
-                    "Số liệu toàn sự kiện theo nhật ký demo",
+                    scope,
                     ...numbers.map((k) => k + " · " + stats[k]),
                     "Chưa đo lượt tiếp xúc thương hiệu và phản hồi.",
                   ].join("\n"),

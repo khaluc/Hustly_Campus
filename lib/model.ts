@@ -158,6 +158,7 @@ export const briefSchema = z.object({
   start: z.iso.datetime({ local: true }),
   capacity: z.number().int().min(1).max(2000),
   budget: z.string().max(60),
+  prizePool: z.number().int().min(0).max(1_000_000_000_000).optional(),
 });
 export type Brief = z.infer<typeof briefSchema>;
 const field = z.string().trim().min(1).max(1600);
@@ -599,5 +600,24 @@ export function funnel(logs: Log[], id: string, source?: Source) {
     "Lượt mời": unique(group("share")),
     "Tỷ lệ đăng ký": visits ? Math.round((regs / visits) * 100) + "%" : "—",
     "Tỷ lệ check-in": regs ? Math.round((attended / regs) * 100) + "%" : "—",
+  };
+}
+
+// Only tickets and attendance are shared between browsers. A host's local
+// visits and invitations cannot be used as the denominator for all devices.
+type EventStats = Partial<ReturnType<typeof funnel>> &
+  Pick<ReturnType<typeof funnel>, "Đăng ký" | "Tham dự" | "Tỷ lệ check-in">;
+export function eventStats(s: State, id: string, source?: Source): EventStats {
+  if (!s.cloud?.[id]?.owner) return funnel(s.logs, id, source);
+  const tickets = s.registrations.filter(
+    (r) => r.eventId === id && r.ticket && (!source || r.ref === source),
+  );
+  const attended = tickets.filter((r) => r.attended).length;
+  return {
+    "Đăng ký": tickets.length,
+    "Tham dự": attended,
+    "Tỷ lệ check-in": tickets.length
+      ? Math.round((attended / tickets.length) * 100) + "%"
+      : "—",
   };
 }

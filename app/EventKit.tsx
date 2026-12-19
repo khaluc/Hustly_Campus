@@ -16,6 +16,8 @@ import {
   operations,
   partners,
   requestedCity,
+  requestedPrize,
+  prizeLabel,
   scheduleFor,
   schools,
   kindLabel,
@@ -64,6 +66,7 @@ export function Planner({
   initial?: RequestPlan["kind"];
 }) {
   const { s, update } = useApp();
+  const [prize, setPrize] = useState("");
   const [kind, choose] = useState(initial),
     [city, place] = useState("TP. Hồ Chí Minh"),
     [text, write] = useState(""),
@@ -71,6 +74,8 @@ export function Planner({
     [size, setSize] = useState(""),
     [busy, wait] = useState(false),
     [warning, setWarning] = useState("");
+  const detectedPrize = isContest(kind) ? requestedPrize(text) : undefined;
+  const prizePool = isContest(kind) && prize !== "" ? Number(prize) : detectedPrize;
   const example =
     kind === "Workshop"
       ? "Workshop AI cho 80 sinh viên năm nhất, thực hành chatbot trong 2 giờ"
@@ -83,6 +88,10 @@ export function Planner({
             : kind + " thiết kế ứng dụng xanh cho 120 sinh viên, thi theo đội";
   async function create() {
     if (busy || text.trim().length < 2) return;
+    if (prizePool != null && !briefSchema.shape.prizePool.safeParse(prizePool).success) {
+      setWarning("Nhập tổng giải thưởng bằng số đồng nguyên, từ 0 đến 1.000 tỷ.");
+      return;
+    }
     if (
       (size && (!Number.isInteger(+size) || +size < 1 || +size > 2000)) ||
       (funds && (!Number.isInteger(+funds) || +funds < 0 || +funds > 1e9))
@@ -98,6 +107,7 @@ export function Planner({
       city,
       funds: funds ? +funds : undefined,
       size: size ? +size : undefined,
+      prizePool,
     };
     wait(true);
     setWarning("");
@@ -136,7 +146,10 @@ export function Planner({
           <select
             aria-label="Loại sự kiện"
             value={kind}
-            onChange={(e) => choose(e.target.value as RequestPlan["kind"])}
+            onChange={(e) => {
+              choose(e.target.value as RequestPlan["kind"]);
+              setPrize("");
+            }}
             disabled={busy}
           >
             {eventTypes.map((k) => (
@@ -166,6 +179,7 @@ export function Planner({
         value={text}
         onChange={(e) => {
           const v = e.target.value;
+          if (requestedPrize(v) !== requestedPrize(text)) setPrize("");
           write(v);
           const c = requestedCity(v);
           if (c) place(c);
@@ -180,9 +194,23 @@ export function Planner({
         }}
         placeholder={example}
       />
+      {prizePool != null && (
+        <small role="status">
+          Tổng giải thưởng · <strong>{prizeLabel(prizePool)}</strong> {prize ? "(BTC nhập)" : "(từ ý tưởng)"}
+        </small>
+      )}
       <details className="fold optional-fields">
         <summary>Ngân sách và quy mô (tùy chọn)</summary>
         <div className="formgrid">
+          {isContest(kind) && (
+            <label>
+              Tổng giải thưởng (đồng)
+              <input type="number" min={0} max={1e12} disabled={busy}
+                value={prize} placeholder={detectedPrize == null ? "Chưa xác định" : String(detectedPrize)}
+                onChange={(e) => setPrize(e.target.value)} />
+              <small>Khoản chi riêng, không cộng vào vốn hiện có. Nhập 0 nếu không trao tiền.</small>
+            </label>
+          )}
           <label>
             Ngân sách hiện có (đồng)
             <input
@@ -213,7 +241,10 @@ export function Planner({
         <button
           className="plain link"
           disabled={busy}
-          onClick={() => write(example)}
+          onClick={() => {
+            setPrize("");
+            write(example);
+          }}
         >
           Dùng ví dụ
         </button>
@@ -560,6 +591,9 @@ export function PlanKit({
           <b>{b.format}</b>
           <b>{b.capacity} người</b>
           <b>{b.duration} phút</b>
+          {isContest(b.eventType) && b.prizePool != null && (
+            <b>Quỹ giải thưởng · {prizeLabel(b.prizePool)}</b>
+          )}
         </div>
         <div>
           <strong>{school.name}</strong>
@@ -635,6 +669,10 @@ export function PlanKit({
         <details>
           <summary>Ngân sách và nhà tài trợ đề xuất</summary>
           <div className="stack">
+            <small>
+              Dự toán tính theo quy mô và hình thức tổ chức, dùng đơn giá minh họa.
+              {edit && isContest(b.eventType) && " Chọn “Sửa thông tin chung” để thay đổi quỹ giải thưởng trước khi công bố."}
+            </small>
             {b.budget && <strong>Ngân sách BTC · {b.budget}</strong>}
             <p className="pretext">{budget}</p>
             <p className="pretext">{sponsor}</p>

@@ -5,7 +5,7 @@ import { ResourceBoard } from "./Resources";
 import { balance } from "@/lib/resources";
 import { Outreach } from "./Outreach";
 import { acceptedClubs } from "@/lib/outreach";
-import { kindLabel, samplePlan } from "@/lib/planner";
+import { kindLabel, requestedPrize, samplePlan } from "@/lib/planner";
 import { useState } from "react";
 import {
   attendance,
@@ -36,7 +36,7 @@ import {
   slug,
   sources,
   sourceName,
-  funnel,
+  eventStats,
   teams,
   mentors,
   student,
@@ -72,6 +72,12 @@ export function Studio() {
   const needsReview = issue || (finance.own !== null && finance.gap > 0);
   function change(key: keyof Brief, v: string | number) {
     const brief = { ...b, [key]: v };
+    if (key === "prizePool" && v === "") delete brief.prizePool;
+    if (key === "eventType" && !isContest(String(v))) delete brief.prizePool;
+    if (key === "topic" && contest && !editing &&
+        (b.prizePool == null || b.prizePool === requestedPrize(b.topic))) {
+      brief.prizePool = requestedPrize(String(v));
+    }
     if (key === "format")
       brief.location =
         v === "Trực tuyến" ? "Phòng họp trực tuyến" : "Phòng A101 (dự kiến)";
@@ -319,6 +325,18 @@ export function Studio() {
             {text("duration", "Thời lượng (phút)", "number")}
             {text("capacity", "Sức chứa", "number")}
             {text("budget", "Ngân sách (tùy chọn)", "text", 60)}
+            {contest && (
+              <label>
+                Tổng giải thưởng (đồng)
+                <input
+                  type="number" min={0} max={1e12}
+                  placeholder="Chưa xác định"
+                  value={b.prizePool ?? ""}
+                  onChange={(e) => change("prizePool", e.target.value === "" ? "" : Number(e.target.value))}
+                />
+                <small>Nhập 0 nếu không trao tiền. Để trống để dùng mức tạm tính.</small>
+              </label>
+            )}
           </fieldset>
           <small>
             Chỉ nhập thông tin giả lập. Nếu có khóa trên máy chủ, brief được gửi
@@ -537,13 +555,15 @@ function EventPicker({
 }
 function Stats({ id }: { id: string }) {
   const { s } = useApp(),
-    stats = funnel(s.logs, id);
+    stats = eventStats(s, id),
+    shared = !!s.cloud?.[id]?.owner;
   return (
     <div className="panel stack">
       <h2>Hành trình tham gia</h2>
       <small>
-        Tính từ nhật ký demo · Đăng ký tính theo người từng đăng ký, kể cả khi
-        đã hủy. Kích hoạt khi check-in.
+        {shared
+          ? "Tính theo vé còn hiệu lực trên tất cả thiết bị. Lượt xem và lời mời chỉ lưu trên từng trình duyệt."
+          : "Tính từ nhật ký demo. Đăng ký tính theo người từng đăng ký, kể cả khi đã hủy. Kích hoạt khi check-in."}
       </small>
       <div className="metrics">
         {Object.entries(stats).map(([name, value]) => (
@@ -560,10 +580,10 @@ function Stats({ id }: { id: string }) {
           <thead>
             <tr>
               <th>Nguồn</th>
-              <th>Xem</th>
+              {!shared && <th>Xem</th>}
               <th>Đăng ký</th>
               <th>Tham dự</th>
-              <th>Mời</th>
+              {!shared && <th>Mời</th>}
             </tr>
           </thead>
           <tbody>
@@ -578,14 +598,14 @@ function Stats({ id }: { id: string }) {
                 ...acceptedClubs(s, id).map((c) => c.id),
               ] as Source[]
             ).map((k) => {
-              const a = funnel(s.logs, id, k);
+              const a = eventStats(s, id, k);
               return (
                 <tr key={k}>
                   <td>{sourceName(k)}</td>
-                  <td data-label="Xem">{a["Lượt xem riêng biệt"]}</td>
+                  {!shared && <td data-label="Xem">{a["Lượt xem riêng biệt"]}</td>}
                   <td data-label="Đăng ký">{a["Đăng ký"]}</td>
                   <td data-label="Tham dự">{a["Tham dự"]}</td>
-                  <td data-label="Mời">{a["Lượt mời"]}</td>
+                  {!shared && <td data-label="Mời">{a["Lượt mời"]}</td>}
                 </tr>
               );
             })}

@@ -33,7 +33,7 @@ export const strategySchema = z
   .object({
     kind: z.enum(eventTypes),
     format: z.enum(["Trực tuyến", "Trực tiếp"]),
-    reason: z.string().trim().min(12).max(360),
+    reason: z.string().trim().min(12).max(600),
   })
   .strict();
 export type Need = {

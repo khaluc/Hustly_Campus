@@ -18,6 +18,8 @@ import {
 import { briefSchema, planSchema, fallback, organizers } from "./model";
 import { matchSchema, orderSchema, rank } from "./matching";
 type Env = { AI_API_KEY?: string; AI_MODEL?: string; AI_BASE_URL?: string };
+const prizeInstruction =
+  " Quỹ giải thưởng do BTC quyết định riêng ở mục dự toán. Không tự đặt hoặc lặp lại số tiền trong văn bản. Nếu prizePool bằng 0 thì không đề xuất giải tiền mặt.";
 async function generate<T>(
   env: Env,
   schema: z.ZodType<T>,
@@ -66,14 +68,23 @@ async function generate<T>(
         continue;
       }
       const data = await r.json();
-      return schema.parse(
-        JSON.parse(
-          data.choices[0].message.content
-            .trim()
-            .replace(/^```(?:json)?/i, "")
-            .replace(/```$/, ""),
-        ),
+      const output = JSON.parse(
+        data.choices[0].message.content
+          .trim()
+          .replace(/^```(?:json)?/i, "")
+          .replace(/```$/, ""),
       );
+      // Some compatible providers put the private checklist inside the
+      // public plan. Move only that field, then validate the entire result.
+      if (
+        Object.is(schema, generatedSchema) &&
+        typeof output?.plan?.preparation === "string" &&
+        !Object.hasOwn(output, "preparation")
+      ) {
+        output.preparation = output.plan.preparation;
+        delete output.plan.preparation;
+      }
+      return schema.parse(output);
     } catch {
       break;
     }
@@ -131,7 +142,7 @@ export async function ai(req: Request, env: Env) {
       env,
       strategySchema,
       { text, city, size, funds, contribution, objective },
-      "Đề xuất một loại sự kiện và hình thức khả thi để đạt mục tiêu, tận dụng nguồn lực và quy mô sinh viên. Giải thích cách dùng nguồn lực bên khởi xướng và một điều kiện cần xác minh trước khi triển khai. Không tự nhận có đối tác, không nêu tên riêng, địa chỉ, chi phí hay số liệu ước đoán.",
+      "Đề xuất một loại sự kiện và hình thức khả thi theo mục tiêu và quy mô sinh viên. Viết reason trong 2 câu ngắn, tối đa 240 ký tự. Nêu cách dùng nguồn lực đã có và một điều cần xác minh. Không tự nhận có đối tác, không nêu tên riêng, địa chỉ, chi phí hay số liệu ước đoán.",
     );
     return Response.json(
       strategy ? { mode: "AI", strategy } : { mode: "Chế độ mô phỏng" },
@@ -182,8 +193,8 @@ export async function ai(req: Request, env: Env) {
     const result = await generate(
       env,
       generatedSchema,
-      { ...parsed.data, defaults: base.brief },
-      "Lập kế hoạch đúng loại sự kiện, lĩnh vực và thành phố. Tôn trọng các con số được yêu cầu. Nếu không nêu hãy đề xuất quy mô, thời lượng, online hay offline. title ngắn dưới 65 ký tự, không ghi tên loại sự kiện. agenda có mốc phút rõ ràng, khớp duration, hoạt động và sản phẩm cụ thể. Với cuộc thi cần thể lệ, quy mô đội, hạn nộp theo phút, cách nộp, thang chấm 100 trong outcomes, tiêu chí giám khảo, đề xuất giải. Với workshop cần kiến thức, bài tập, tài liệu, cách đánh giá. preparation gồm phân công, hậu cần, phương án dự phòng và nhóm nhà tài trợ phù hợp. Không nêu danh tính, lịch tuyệt đối, tên đối tác, địa chỉ hay URL. Không xác nhận hợp tác. Mỗi trường tối đa 550 ký tự, dùng xuống dòng thay Markdown.",
+      { ...parsed.data, defaults: base.brief, prizePool: base.brief.prizePool },
+      "Lập kế hoạch đúng loại sự kiện, lĩnh vực, thành phố và số liệu đầu vào. Nếu thiếu, đề xuất quy mô, hình thức và thời lượng 30–480 phút. Trong plan, title dưới 65 ký tự, không ghi tên loại sự kiện. agenda có mốc phút khớp duration và sản phẩm cụ thể. Cuộc thi cần thể lệ, quy mô đội, hạn nộp theo phút, cách nộp, thang chấm 100 trong outcomes, tiêu chí giám khảo và đề xuất giải. Workshop cần kiến thức, bài tập, tài liệu, cách đánh giá. Đặt preparation ngoài plan, ghi phân công, hậu cần, phương án dự phòng và nhóm nhà tài trợ. Không nêu danh tính, lịch tuyệt đối, tên đối tác, địa chỉ hay URL. Không xác nhận hợp tác. Viết gọn, agenda và outcomes tối đa 450 ký tự, các trường khác tối đa 180 ký tự, riêng audience và goal dưới 120 ký tự. Dùng xuống dòng thay Markdown." + prizeInstruction,
       65000,
     );
     return Response.json(makeDraft(parsed.data, result));
@@ -223,7 +234,7 @@ export async function ai(req: Request, env: Env) {
       env,
       planSchema,
       { ...b, club: organizers.find((c) => c.id === b.organizerId)?.name },
-      "Lập nội dung theo eventType trong brief (mặc định Workshop). Cuộc thi cần quy tắc đội, hạn nộp, cách nộp và tiêu chí chấm 100 điểm trong outcomes. agenda là chuỗi nhiều dòng theo phút, đủ thời lượng. Giữ nguyên tên chủ đề ở title. Không bịa danh tính, đối tác, lịch, URL, giải thưởng hay tên cơ hội. Chỉ đề xuất loại hoạt động. Mỗi trường dưới 550 ký tự.",
+      "Lập nội dung theo eventType trong brief (mặc định Workshop). Cuộc thi cần quy tắc đội, hạn nộp, cách nộp và tiêu chí chấm 100 điểm trong outcomes. agenda là chuỗi nhiều dòng theo phút, đủ thời lượng. Giữ nguyên tên chủ đề ở title. Không bịa danh tính, đối tác, lịch, URL, giải thưởng hay tên cơ hội. Chỉ đề xuất loại hoạt động. Mỗi trường dưới 550 ký tự." + prizeInstruction,
       65000,
     );
     return Response.json({

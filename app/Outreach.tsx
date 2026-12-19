@@ -5,7 +5,7 @@ import {
   clubOf,
   clubs,
   dateText,
-  funnel,
+  eventStats,
   hour,
   student,
   type Activity,
@@ -63,7 +63,7 @@ export function Outreach({ event: e }: { event: Activity }) {
           )
           .map(({ club: c, reason }) => {
             const invite = invited.find((x) => x.clubId === c.id);
-            const stats = funnel(s.logs, e.id, c.id);
+            const stats = eventStats(s, e.id, c.id);
             return (
               <article key={c.id} className="outreach-row">
                 <div>
@@ -85,7 +85,7 @@ export function Outreach({ event: e }: { event: Activity }) {
                     </strong>
                     {invite.status === "Đã chấp nhận" && (
                       <small>
-                        {stats["Lượt xem riêng biệt"]} lượt xem ·{" "}
+                        {!s.cloud?.[e.id]?.owner && stats["Lượt xem riêng biệt"] + " lượt xem · "}
                         {stats["Đăng ký"]} đăng ký · {stats["Tham dự"]} tham dự
                       </small>
                     )}

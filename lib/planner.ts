@@ -7,6 +7,7 @@ import {
   eventTypes,
   isContest,
   planSchema,
+  briefSchema,
   future,
   dateText,
   hour,
@@ -21,6 +22,7 @@ export const requestSchema = z
   .object({
     kind: z.enum(eventTypes),
     funds: z.number().int().min(0).max(1_000_000_000).optional(),
+    prizePool: briefSchema.shape.prizePool,
     size: z.number().int().min(1).max(2000).optional(),
     objective: z.string().trim().min(2).max(160).optional(),
     format: z.enum(["Trực tiếp", "Trực tuyến"]).optional(),
@@ -43,6 +45,30 @@ export const generatedSchema = z
   .strict();
 
 const hcm = "TP. Hồ Chí Minh";
+// Read the original brief before localOutline shortens it. Only amounts
+// explicitly attached to the prize pool may affect this expense.
+export function requestedPrize(text: string): number | undefined {
+  const value = text.toLowerCase().normalize("NFD")
+    .replace(/\p{M}/gu, "").replaceAll("đ", "d").replace(/\s+/g, " ");
+  if (/\bkhong (?:co )?(?:giai thuong|tien thuong)\b/.test(value)) return 0;
+  const match = value.match(
+    /\b(?:(?:tong )?(?:gia tri )?(?:quy )?(?:giai thuong|tien thuong)|prize pool)\s*(?:(?:tri gia|la|du kien|len den|khoang|bang tien mat)\s*)*[:=\-]?\s*(\d+(?:[., ]\d{3})*(?:[.,]\d+)?)\s*(trieu|tr|ty|ti|nghin|ngan|k|vnd|dong|d|₫)?(?![a-z0-9])/,
+  );
+  if (!match) return;
+  const [, raw, unit] = match;
+  const scale = /^(ty|ti)$/.test(unit) ? 1e9
+    : /^(trieu|tr)$/.test(unit) ? 1e6
+    : /^(nghin|ngan|k)$/.test(unit) ? 1e3 : 1;
+  const amount = scale === 1
+    ? Number(raw.replace(/[., ]/g, ""))
+    : Math.round(Number(raw.replace(",", ".")) * scale);
+  if (!unit && amount > 0 && amount < 1000) return;
+  return briefSchema.shape.prizePool.safeParse(amount).data;
+}
+
+export const prizeLabel = (amount: number) =>
+  amount.toLocaleString("vi-VN") + " đ";
+
 export function requestedCity(text: string) {
   const q = " " + slug(text).replaceAll("-", " ") + " ";
   if (/ (tp ?hcm|hcm|ho chi minh|sai gon) /.test(q)) return hcm;
@@ -77,7 +103,7 @@ export function theme(text: string) {
       product: "bản thử nghiệm kèm chỉ số giảm rác",
     };
   if (
-    /\bai\b|lap trinh|code|hackathon|python|du lieu|cong nghe|tri tue|phan mem|web|robot|chatbot/.test(
+    /\bai\b|edtech|lap trinh|code|hackathon|python|du lieu|cong nghe|tri tue|phan mem|web|robot|chatbot/.test(
       q,
     )
   )
@@ -153,12 +179,10 @@ export function makeDraft(
 ) {
   const { text, kind, city } = input,
     contest = isContest(kind);
-  const outline = localOutline(
-    text.replace(
-      /^.*?(?:cuộc thi|hackathon|business case competition|talkshow|bootcamp)\s*(?:về\s+)?/iu,
-      "",
-    ),
-  );
+  const subject = text
+    .replace(/^(.{1,40}?)\s+hackathon\s*:\s*(?:tổ chức\s+)?(?:hackathon\s+)?/iu, "$1 · ")
+    .replace(/^(?:tổ chức\s+)?(?:cuộc thi|hackathon|business case competition|talkshow|bootcamp)\s*:?\s*(?:về\s+)?/iu, "");
+  const outline = localOutline(subject.trim() || text);
   const school = schools(
       city,
       kind === "Business Case Competition" ? "kinh doanh " + text : text,
@@ -202,6 +226,7 @@ export function makeDraft(
     ...initialBrief(),
     eventType: kind,
     budget: input.funds == null ? "" : String(input.funds),
+    prizePool: contest ? input.prizePool ?? requestedPrize(text) : undefined,
     topic,
     capacity,
     format,
@@ -373,19 +398,21 @@ export function partners(b: Brief) {
     ["Học liệu và nước uống", b.capacity * (onsite ? 30000 : 10000)],
     ["Truyền thông", 500000],
     ["Diễn giả và giám khảo (dự trù ban đầu)", 1000000],
-    ["Giải thưởng", contest ? 3000000 : 0],
+    ["Giải thưởng", contest ? (b.prizePool ?? 3_000_000) : 0],
   ] as const;
   const total = costs.reduce((sum, [, cost]) => sum + cost, 0);
-  const money = (v: number) => v.toLocaleString("vi-VN") + " đ";
+  const reserve = Math.round(total / 10);
+  const money = prizeLabel;
   const budget =
     costs
-      .filter((c) => c[1])
-      .map((c) => c[0] + " · " + money(c[1]))
+      .filter(([name, cost]) => cost || (contest && name === "Giải thưởng"))
+      .map(([name, cost]) => name + " · " + money(cost) +
+        (name === "Giải thưởng" ? (b.prizePool == null ? " (tạm tính, BTC có thể sửa)" : " (theo yêu cầu BTC)") : ""))
       .join("\n") +
     "\nDự phòng 10% · " +
-    money(total / 10) +
+    money(reserve) +
     "\nTổng dự kiến · " +
-    money(total + total / 10);
+    money(total + reserve);
   const prospect =
     t.focus === "công nghệ"
       ? "Mây Việt Lab"
@@ -412,7 +439,7 @@ export function partners(b: Brief) {
     budget,
     sponsor,
     message,
-    estimate: Math.round(total * 1.1),
+    estimate: total + reserve,
     costs,
   };
 }

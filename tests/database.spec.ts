@@ -65,10 +65,21 @@ test("Chia sẻ liên thiết bị, xác minh quyền BTC và đồng bộ minh 
   await expect(host.getByText("Đã check-in", { exact: true })).toBeVisible({
     timeout: 12000,
   });
-  await learner.goto("/me");
-  await expect(learner.getByText(/Minh chứng tham dự/)).toBeVisible({
-    timeout: 12000,
+  await expect(host.locator(".metrics strong")).toHaveText(["1", "1", "100%"]);
+  await expect(host.locator(".metrics")).not.toContainText("Lượt xem riêng biệt");
+  let refreshes = 0;
+  await learner.route("**/api/attendance", async (route) => {
+    refreshes++;
+    const response = await route.fetch();
+    await learner.evaluate(() =>
+      window.dispatchEvent(new PageTransitionEvent("pageshow")),
+    );
+    await route.fulfill({ response });
   });
+  await learner.goto("/me");
+  const proof = learner.locator("article").filter({ hasText: "Hustly QA đồng bộ" });
+  await expect(proof).toContainText("Minh chứng tham dự", { timeout: 12000 });
+  expect(refreshes).toBe(1);
   await learner.close();
 });
 test("Khóa ghế cuối và cho phép đăng ký lại sau khi hủy", async ({

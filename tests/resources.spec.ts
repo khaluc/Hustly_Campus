@@ -187,6 +187,24 @@ test("AI chỉ dùng đối tác trong danh mục, từ chối dữ liệu sai v
     const chosen = await run({ action: "strategy", request: input });
     expect(chosen.mode).toBe("AI");
     expect(chosen.strategy.kind).toBe("Talkshow");
+    const strategy = { kind: "Workshop", format: "Trực tiếp" };
+    response = { ...strategy, reason: "Giải thích. ".repeat(32) };
+    expect((await run({ action: "strategy", request: input })).mode).toBe("AI");
+    response = { ...strategy, reason: "x".repeat(601) };
+    expect((await run({ action: "strategy", request: input })).mode).toBe("Chế độ mô phỏng");
+    const preparation = "Phân công tình nguyện viên kiểm tra thiết bị.";
+    const { capacity, duration, format, audience, goal } = draft.brief;
+    const generated = {
+      capacity, duration, format, audience, goal,
+      plan: { ...draft.plan, preparation },
+    };
+    response = generated;
+    const repaired = await run(input);
+    expect(repaired.mode).toBe("AI");
+    expect(repaired.notes).toContain(preparation);
+    expect(repaired.plan).not.toHaveProperty("preparation");
+    response = { ...generated, preparation: "Thông tin mâu thuẫn" };
+    expect((await run(input)).mode).toBe("Chế độ mô phỏng");
     const matches = candidates(draft.brief).map((c) => ({
       id: c.id,
       pitch: "Hướng dẫn các đội sinh viên thử nghiệm ý tưởng.",

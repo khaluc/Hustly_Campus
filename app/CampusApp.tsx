@@ -503,7 +503,11 @@ export default function CampusApp() {
       requestAnimationFrame(() =>
         document.getElementById(location.hash.slice(1))?.scrollIntoView(),
       );
-    function sync() {
+    function sync(event: StorageEvent | PageTransitionEvent) {
+      // The initial pageshow can arrive while the first ticket refresh is
+      // pending. Only restore from storage after a back/forward cache hit.
+      if ("persisted" in event && !event.persisted) return;
+      if ("key" in event && event.key !== null && event.key !== key) return;
       current.current = read();
       set(current.current);
     }
@@ -536,6 +540,7 @@ export default function CampusApp() {
                 .map((r) => r.eventId)
             : [];
       let live = false;
+      let retry = false;
       for (const id of ids.filter(sharedId)) {
         const before = current.current!;
         try {
@@ -543,7 +548,12 @@ export default function CampusApp() {
           if (stopped) return;
           if (result.local || result.missing) continue;
           live = true;
-          if (before !== current.current) continue;
+          if (before !== current.current) {
+            // A newer action may have changed this ticket. Fetch fresh state
+            // instead of overwriting it or waiting a full polling interval.
+            retry = true;
+            continue;
+          }
           update((d) => {
             mergeAttendance(d, id, result);
             if (path.startsWith("/events/") && !result.hidden)
@@ -554,7 +564,8 @@ export default function CampusApp() {
           live = true;
         }
       }
-      if (live && !stopped) timer = window.setTimeout(refresh, 15000);
+      if (live && !stopped)
+        timer = window.setTimeout(refresh, retry ? 1000 : 15000);
     }
     void refresh();
     return () => {
