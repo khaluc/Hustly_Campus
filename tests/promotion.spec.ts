@@ -71,7 +71,8 @@ test("Hồ sơ nhà tài trợ mở ở trình duyệt riêng, chỉ phản hồ
   await organizer(p);
   await click(p, "Dùng ví dụ");
   await click(p, "Tạo kế hoạch và poster");
-  await p.locator(".task-nav").getByText("Đối tác").click();
+  await p.waitForURL("**/organizer/new");
+  await p.getByRole("button", { name: "Đối tác", exact: true }).click();
   await p.getByText("Soạn lời mời").first().click();
   await p.getByLabel("Nội dung thư mời").fill("NỘI BỘ - không công khai");
   await click(p, "Gửi đề xuất demo");

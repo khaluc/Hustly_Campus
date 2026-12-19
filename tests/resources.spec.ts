@@ -51,7 +51,8 @@ test("Doanh nghiệp khởi tạo, BTC mời đối tác, đối tác duyệt, c
   await click("Gửi đề xuất cho BTC");
   await click("Xem đề xuất trong vai BTC");
   await click("Nhận đề xuất và lập kế hoạch");
-  await p.locator(".task-nav").getByText("Đối tác").click();
+  await p.waitForURL("**/organizer/new");
+  await click("Đối tác");
   await expect(board).toContainText("Tài khoản thử nghiệm");
   await expect(board.locator(".cash-strip")).toContainText("6.550.000 đ");
   await click("Phân tích với AI");
