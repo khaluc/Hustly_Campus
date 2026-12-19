@@ -4,6 +4,12 @@
 
 Hustly Campus giúp CLB lập kế hoạch, tìm nguồn lực và mở đăng ký sự kiện. Sinh viên có thể nhận vé, tìm đồng đội và lưu minh chứng sau khi tham dự. Đây là prototype Track 02 – Expand cho HACK@HUSTLY 2026.
 
+<p align="center">
+  <a href="docs/hustly-campus.png">
+    <img src="docs/hustly-campus.png" width="620" alt="Poster Hustly Campus minh họa cách CLB tổ chức sự kiện và sinh viên tìm cuộc thi, tìm đội">
+  </a>
+</p>
+
 ## Dùng thử trong trình duyệt
 
 Không cần tài khoản hay mật khẩu. Dùng thông tin giả lập khi thử.
@@ -27,7 +33,7 @@ npm run dev
 
 Không bắt buộc tạo tệp môi trường. Để bật AI hoặc đồng bộ vé, sao chép `.env.example` thành `.env.local` và điền cấu hình máy chủ của bạn. Khi thiếu khóa hoặc AI không trả về kết quả hợp lệ, giao diện ghi rõ chế độ mô phỏng. Xem [Implementation Status](#implementation-status) để cấu hình PostgreSQL, chạy migration và kiểm thử.
 
-Các mục 1–14 bên dưới giữ lại đặc tả ban đầu. [Implementation Status](#implementation-status) mô tả bản hiện tại và giới hạn của demo.
+Các mục 1–13 trình bày đặc tả sản phẩm. [Implementation Status](#implementation-status) mô tả bản hiện tại và giới hạn của demo.
 
 ---
 
@@ -55,21 +61,15 @@ CLB tạo workshop → chia sẻ link/QR ra fanpage, nhóm trường → sinh vi
 
 Hustly Campus bổ sung nguồn người dùng cho core HustlySpace và tận dụng profile, dự án, ghép đội, dashboard BTC. Cuộc thi có thể được tổ chức nội bộ hoặc dẫn tới trang đăng ký chính thức bên ngoài. Không giả định có API riêng tư của HustlySpace.
 
-## 3. Tham khảo có chọn lọc, không sao chép
+## 3. Art direction — Nón lá, mở ra cơ hội
 
-Nguồn: https://team1vn.xyz/ — nội dung trang Team1 Vietnam UniHack đã đọc ngày 18/12/2026. Tham khảo cách kết nối hành trình học, build, mentoring, nộp sản phẩm; danh sách người tham gia, tìm đội, ý tưởng khởi đầu, FAQ cho người mới và Builder Pass. Đây là trang của một chương trình riêng, Campus là mạng lưới nhiều trường hoạt động quanh năm.
-
-Không sao chép HTML/CSS, layout pixel-perfect, typography, nội dung, ảnh, logo, tên Builder Pass, bảng màu hay hình minh họa của Team1. Không dùng logo Avalanche hoặc dữ liệu người tham dự. Chỉ học nguyên tắc giảm rào cản và kết nối hoạt động. Chưa kiểm tra được bố cục trực quan đầy đủ của trang tham khảo; AI triển khai có trình duyệt nên kiểm tra trước khi thiết kế.
-
-## 4. Art direction — Nón lá, mở ra cơ hội
-
-### 4.1 Ý tưởng nhận diện
+### 3.1 Ý tưởng nhận diện
 
 Nón lá Việt Nam là hình ảnh trung tâm: một mái che mở tạo không gian để người trẻ cùng học và xây dựng. Các nan nón tỏa ra biểu thị các trường, CLB, mentor và cơ hội; giao điểm biểu thị HustlySpace. Lấy cảm hứng từ hình quạt/nan trong logo HustlySpace ở ảnh tham chiếu nhưng thiết kế mới, không vẽ lại logo chính thức. Wordmark prototype: `hustly campus` chữ thường; ghi rõ concept không chính thức ở footer.
 
 Tạo SVG riêng: hình nón nghiêng ba phần tư, đỉnh lệch nhẹ, vành elip mở, 7–9 nan mềm, nét thanh có độ dày nhất quán. Phiên bản icon 24px phải đọc được, phiên bản hero lớn có thể thêm đường quỹ đạo và điểm sáng biểu thị node kết nối. Không dùng nón lá clipart, ảnh stock làm hero, họa tiết dân gian dày đặc, quốc kỳ làm nền hoặc biểu tượng blockchain. Logo chính thức nếu được cấp phép thì giữ nguyên và đặt cạnh nhãn Campus; không thay thế nhận diện gốc.
 
-### 4.2 Hệ thống thị giác
+### 3.2 Hệ thống thị giác
 
 Phong cách: editorial technology × Vietnamese contemporary × campus community. Tinh tế, trẻ, có khoảng thở, không giống admin template hoặc landing page hackathon đơn lẻ. Một điểm nhấn lớn, phần còn lại tối giản.
 
@@ -88,17 +88,17 @@ Phong cách: editorial technology × Vietnamese contemporary × campus community
 
 Màu xanh biển liên hệ giao diện gốc; mint dành cho hành động chính, vàng rơm dùng tiết chế cho nan nón. Kiểm tra contrast WCAG AA, không dùng màu làm tín hiệu duy nhất. Font Be Vietnam Pro hoặc Inter có fallback tiếng Việt. Heading 48–64 desktop, 34–40 mobile; body 15–17; line height 1.5; grid 12 cột, max width 1320px, spacing 4/8/12/16/24/32/48/64; radius 12–18px. Không lạm dụng gradient, glassmorphism, glow, card lồng nhau. Tôn trọng reduced-motion.
 
-### 4.3 Landing công khai `/`
+### 3.3 Landing công khai `/`
 
 Header: logo concept, Khám phá, Campus, Workshop, Mentor, Dự án; nút Đăng nhập và Tham gia miễn phí. Mobile dùng menu thu gọn. Hero chia 55/45: bên trái headline “Từ giảng đường, vươn ra thế giới.”, subtitle giải thích giá trị, CTA “Tìm campus của bạn”, secondary “Tổ chức cùng Hustly”; bên phải SVG nón lá với các node Campus, Mentor, Workshop, Team, Project. Không đặt thông tin quan trọng bên trong đồ họa trang trí.
 
 Dưới hero: thanh tìm trường/ngành/sở thích; dải cơ hội sắp diễn ra; Campus nổi bật; hành trình từ workshop tới dự án dạng timeline; mentor; câu chuyện builder có nhãn minh họa; khu vực đối tác/BTC; FAQ và footer. Không bịa logo đối tác, testimonial, số lượng người thật. Cho phép đọc chi tiết công khai trước khi đăng nhập.
 
-### 4.4 App shell
+### 3.4 App shell
 
 Giữ cấu trúc quen thuộc của HustlySpace: Trang chủ/Khám phá, Dự án, Hoạt động, thêm Campus. Campus là tab mở rộng, không loại bỏ chức năng core. Desktop sidebar hoặc thanh điều hướng phụ theo ngữ cảnh, mobile bottom nav tối đa 5 mục. Header tìm kiếm, thông báo, avatar, chuyển vai demo. CTA nhất quán, breadcrumb trong trang chi tiết, bộ lọc dạng chip hoặc drawer trên mobile.
 
-## 5. Vai trò, quyền và luồng chính
+## 4. Vai trò, quyền và luồng chính
 
 | Vai trò | Quyền và giá trị |
 |---|---|
@@ -112,7 +112,7 @@ Giữ cấu trúc quen thuộc của HustlySpace: Trang chủ/Khám phá, Dự �
 
 Không cho nhà tài trợ xem thông tin liên hệ cá nhân của sinh viên nếu chưa được phép. Mentor và CLB có trạng thái xác minh rõ. Không dùng referral để spam hoặc thưởng cho tài khoản ảo.
 
-## 6. Đặc tả màn hình
+## 5. Đặc tả màn hình
 
 | Route | Màn hình | Hành động bắt buộc |
 |---|---|---|
@@ -145,7 +145,7 @@ Khối “Bước tiếp theo của bạn” giải thích lý do đề xuất w
 
 Form: mục tiêu, trường/CLB, chủ đề, đối tượng, trình độ, hình thức, thời lượng, thời gian, sức chứa, ngân sách tùy chọn. AI sinh JSON bản nháp gồm title, summary, agenda, prerequisites, learning outcomes, mentor criteria, promotional copy, next opportunities. Cho sửa mọi trường, preview, duyệt và publish. Tạo slug, link referral theo CLB, QR thật dẫn về URL demo, danh sách đăng ký, check-in, số người mới và tỷ lệ chuyển đổi. Không gửi email hoặc đăng mạng xã hội thật trong prototype.
 
-## 7. AI: năng lực và giới hạn
+## 6. AI: năng lực và giới hạn
 
 | Module | Input → Output | Ưu tiên |
 |---|---|---|
@@ -157,7 +157,7 @@ Form: mục tiêu, trường/CLB, chủ đề, đối tượng, trình độ, h�
 
 Dùng lọc cứng về deadline, điều kiện, lịch rảnh trước khi xếp hạng bằng embedding hoặc LLM. RAG chỉ truy xuất catalog và thể lệ có nguồn; trường thiếu thông tin ghi “chưa xác minh”. Không để AI bịa mentor, đối tác, ngày giờ, giải thưởng. LLM output validate bằng Zod; có timeout, retry giới hạn, fallback deterministic với nhãn “chế độ mô phỏng”. Không gọi AI từ client bằng secret. Người dùng được quyền sửa profile, từ chối đề xuất. Không dùng AI quyết định ai được tuyển, chấm giải hoặc xác định tính cách.
 
-## 8. Kịch bản demo bắt buộc (end-to-end)
+## 7. Kịch bản demo bắt buộc (end-to-end)
 
 1. Chuyển vai BTC, nhập brief workshop “AI từ con số 0” dành cho sinh viên chưa thi hackathon.
 2. AI tạo agenda, mục tiêu và nội dung truyền thông; BTC sửa rồi publish.
@@ -169,7 +169,7 @@ Dùng lọc cứng về deadline, điều kiện, lịch rảnh trước khi x�
 
 Mọi CTA chính phải hoạt động, không chỉ hiển thị toast giả. Dữ liệu lưu qua reload. Có nút reset demo. Chế độ demo chuyển vai không phải cơ chế auth production. Chỉ dùng dữ liệu giả lập hoặc công khai được phép sử dụng theo thể lệ.
 
-## 9. Kiến trúc kỹ thuật và dữ liệu
+## 8. Kiến trúc kỹ thuật và dữ liệu
 
 Ưu tiên stack repo hiện hữu; nếu trống: Next.js App Router + TypeScript + Tailwind + Lucide + Zod. SVG tự thiết kế, CSS animation nhẹ. Prototype có thể dùng localStorage với schema version và seed; nếu có backend sẵn dùng PostgreSQL/Supabase và phân quyền server. Không bắt buộc vector DB, microservice hay multi-agent orchestration. Production: adapter tích hợp HustlySpace chỉ khi được cấp API, xác thực và quyền dữ liệu.
 
@@ -177,7 +177,7 @@ Entity tối thiểu: User, Campus, Club, Event, Registration, Attendance, Mento
 
 API đề xuất: POST /api/ai/event-plan, POST /api/ai/recommendations; server validate input/output. `.env.example` chỉ placeholder: AI_API_KEY, AI_MODEL, AI_BASE_URL (nếu provider hỗ trợ). Không yêu cầu key để demo fallback hoạt động. Seed gồm ít nhất 4 campus minh họa, 6 CLB, 8 hoạt động, 6 mentor giả lập, 6 cơ hội, 3 đội. Không gán quan hệ đối tác thật cho các trường có thật. Dùng avatar chữ cái hoặc SVG tự tạo.
 
-## 10. Chiến lược acquire user và vận hành
+## 9. Chiến lược acquire user và vận hành
 
 Pilot 1–3 tháng: 3–5 CLB tự nguyện ở 2–3 trường, workshop miễn phí 1–2 lần/tháng/CLB; CLB chia sẻ link tới fanpage và nhóm được phép; mỗi sự kiện có CTA tham gia hoạt động tiếp theo. HustlySpace cung cấp template, hỗ trợ onboarding BTC, hướng dẫn mentor, tài liệu truyền thông, dashboard. Không cần ký hợp tác cấp trường trước khi thử nghiệm với CLB có thẩm quyền.
 
@@ -185,7 +185,7 @@ Funnel: unique public visits → registrations → attended → activated (tham 
 
 Ví dụ giả định pilot: 5 CLB × 2 workshop × 80 lượt đăng ký = 800 lượt đăng ký; giả sử 60% là người mới duy nhất và 60% trong số đó tham dự, có 288 người mới tham dự. Đây là mô hình kiểm chứng, không phải dự báo. Đối chiếu với user thực qua dedup và cohort.
 
-## 11. Doanh thu và roadmap
+## 10. Doanh thu và roadmap
 
 Miễn phí cho sinh viên xem cơ hội, tham gia campus và workshop miễn phí. Club Pro: analytics, automation, quản lý hoạt động; Campus Pro: quản lý liên CLB, báo cáo; Enterprise: chương trình workshop/mentorship có tài trợ và employer branding minh bạch. Không bán dữ liệu cá nhân. Chỉ tính hợp đồng định kỳ vào MRR, không tính tài trợ một lần.
 
@@ -199,18 +199,18 @@ Giả sử 10K là USD: 40 Club Pro × $50 + 15 Campus Pro × $200 + 10 Enterpri
 | Tháng 4–6 | Thử nghiệm gói trả phí, trường học, doanh nghiệp, retention và đối tác |
 | Sau đó | Mở rộng SEA theo nhu cầu, ngôn ngữ và đối tác địa phương |
 
-## 12. Tiêu chí nghiệm thu UI/UX và QA
+## 11. Tiêu chí nghiệm thu UI/UX và QA
 
-- Không có giao diện giống Team1 hoặc template dashboard mặc định; nón lá SVG riêng, hệ thống thương hiệu nhất quán.
+- Giao diện có bản sắc riêng với nón lá SVG và hệ thống thương hiệu nhất quán.
 - Kiểm tra 1440, 1280, 768, 390, 360px; không overflow ngang, không text cắt, không ảnh lỗi.
 - Keyboard navigation, focus rõ, labels, alt text, contrast AA, reduced motion.
 - Loading, empty, error, success, duplicate registration, hết chỗ, sự kiện hết hạn, link ngoài, hủy đăng ký, AI timeout và fallback đều có trạng thái.
-- Test flow ở mục 8, reload giữ trạng thái, reset hoạt động, analytics đúng số, không có lỗi console nghiêm trọng.
+- Test flow ở mục 7, reload giữ trạng thái, reset hoạt động, analytics đúng số, không có lỗi console nghiêm trọng.
 - Chạy lint/typecheck/build theo stack; nếu có Playwright, chụp screenshot desktop/mobile và tự sửa lỗi. Không tuyên bố test pass nếu chưa chạy.
 - Không có link giả, nút chết, số liệu thật bị bịa, API key trong repo, nội dung lorem ipsum.
 - Ghi cách chạy local, biến môi trường, demo accounts/role switch, giới hạn, đường dẫn deploy nếu thực sự deploy được.
 
-## 13. Pitch và phạm vi nộp
+## 12. Pitch và phạm vi nộp
 
 Thông điệp: **We don't just acquire users. We grow builders.**
 
@@ -218,7 +218,7 @@ Hustly Campus giúp HustlySpace tiếp cận cả sinh viên chưa sẵn sàng t
 
 Video 3 phút: 0:00–0:25 vấn đề; 0:25–0:45 định vị; 0:45–2:15 demo flow; 2:15–2:40 acquisition và MRR; 2:40–3:00 vision. Founder memo một trang A4: vấn đề quan sát kèm ảnh, ai gặp, giải pháp Expand, AI tạo giá trị gì, ai dùng/trả tiền và kế hoạch 6 tháng. Theo bản README đề bài đã cung cấp trước đó: prototype bấm được, chỉ dùng public/mock data, code mới trong thời gian thi. Kiểm tra lại thể lệ gốc trước khi nộp.
 
-## 14. Definition of Done
+## 13. Definition of Done
 
 Sản phẩm không phải một landing page đẹp nhưng vô dụng. Một BTC phải tạo được hoạt động; một sinh viên mới phải đăng ký được; hệ thống phải đưa ra bước phát triển phù hợp; BTC phải nhìn thấy nguồn tăng trưởng từ chính các thao tác demo. Hình tượng nón lá là ngôn ngữ thiết kế xuyên suốt, không phải vật trang trí ngẫu nhiên.
 
@@ -235,9 +235,9 @@ Bản công khai ở [hustly-campus.vercel.app](https://hustly-campus.vercel.app
 5. Ở production, mỗi IP tối đa 20 yêu cầu AI mỗi phút trên cả năm API. Bảng ai_requests giữ bộ đếm theo mã băm thay đổi mỗi phút. Mỗi yêu cầu mới dọn các bộ đếm quá 10 phút. Không lưu IP gốc hoặc nội dung câu hỏi vào bảng này. Để kiểm tra tám tác vụ, đặt TEST_URL trỏ tới bản cần kiểm tra và chạy `node scripts/check-ai.mjs --live`. Lệnh này tiêu hao hạn mức API.
 6. Khi đổi schema, chạy migration trước khi deploy. Kiểm tra project và danh sách tệp bằng `npx vercel deploy --dry`, loại tệp .env, ảnh QA và kết quả kiểm thử, sau đó chạy `npx vercel deploy --prod`. Giữ khóa và URL database ở server.
 
-Giao diện hiện tại dùng nền hồng phấn, thanh điều hướng trắng, nút hồng đậm và logo nón lá. Mục 4.2 bên trên giữ lại bảng màu gốc để đối chiếu.
+Giao diện hiện tại dùng nền hồng phấn, thanh điều hướng trắng, nút hồng đậm và logo nón lá. Mục 3.2 bên trên giữ lại bảng màu gốc để đối chiếu.
 
-Bản thử nghiệm ngày 18/12/2026 dùng Next.js App Router, React, TypeScript, Tailwind CSS, Lucide, Zod và Be Vietnam Pro đóng gói cục bộ. Thư mục ban đầu gồm `README (1).md` và `hustlyspace-reference.png`. Tệp này giữ nguyên 14 mục đặc tả ở trên. Nội dung giao diện, biểu tượng nón lá và ba mẫu áp phích sự kiện được viết riêng. Không nhập tài sản hoặc danh sách người tham dự của Team1.
+Bản thử nghiệm ngày 18/12/2026 dùng Next.js App Router, React, TypeScript, Tailwind CSS, Lucide, Zod và Be Vietnam Pro đóng gói cục bộ. Thư mục ban đầu gồm `README (1).md` và `hustlyspace-reference.png`. Nội dung giao diện, biểu tượng nón lá và ba mẫu áp phích sự kiện được viết riêng.
 
 ### Chạy trên máy
 
