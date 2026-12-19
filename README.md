@@ -5,8 +5,8 @@
 Hustly Campus giúp CLB lập kế hoạch, tìm nguồn lực và mở đăng ký sự kiện. Sinh viên có thể nhận vé, tìm đồng đội và lưu minh chứng sau khi tham dự. Đây là prototype Track 02 – Expand cho HACK@HUSTLY 2026.
 
 <p align="center">
-  <a href="docs/hustly-campus.png">
-    <img src="docs/hustly-campus.png" width="620" alt="HACK@HUSTLY 2026 · Hustly Campus dùng AI để kết nối CLB, nhà trường, mentor và nhà tài trợ">
+  <a href="docs/hack-at-hustly-2026.png">
+    <img src="docs/hack-at-hustly-2026.png" width="620" alt="HACK@HUSTLY 2026 · Hustly Campus dùng AI để kết nối CLB, nhà trường, mentor và nhà tài trợ">
   </a>
 </p>
 
