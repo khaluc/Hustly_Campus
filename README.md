@@ -6,7 +6,7 @@ Hustly Campus giúp CLB lập kế hoạch, tìm nguồn lực và mở đăng k
 
 <p align="center">
   <a href="docs/hustly-campus.png">
-    <img src="docs/hustly-campus.png" width="620" alt="Poster Hustly Campus minh họa cách CLB tổ chức sự kiện và sinh viên tìm cuộc thi, tìm đội">
+    <img src="docs/hustly-campus.png" width="620" alt="HACK@HUSTLY 2026 · Hustly Campus dùng AI để kết nối CLB, nhà trường, mentor và nhà tài trợ">
   </a>
 </p>
 
